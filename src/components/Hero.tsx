@@ -32,6 +32,49 @@ const itemVariants: Variants = {
   },
 };
 
+function TaglineScroll({ className = "" }: { className?: string }) {
+  return (
+    <motion.div variants={itemVariants} className={`flex items-end gap-3 sm:gap-4 md:gap-5 shrink-0 ${className}`}>
+      <a
+        href="#about"
+        aria-label="Scroll to About"
+        className="group flex items-center justify-center p-1 transition-transform duration-300 hover:translate-y-2 shrink-0"
+      >
+        <svg
+          className="w-8 h-8 sm:w-10 sm:h-10 md:w-11 md:h-11 text-[#0A0A0A] dark:text-[#ECECEC] stroke-[2]"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M19.5 13.5L12 21m0 0l-7.5-7.5M12 21V3"
+          />
+        </svg>
+      </a>
+
+      <div className="text-xs font-black tracking-wider uppercase leading-snug max-w-[210px] sm:max-w-[240px] text-[#0A0A0A] dark:text-[#ECECEC]">
+        I SUPPORT DESIGNERS AND AGENCIES WITH CREATIVE DEVELOPMENT
+      </div>
+    </motion.div>
+  );
+}
+
+function NameHeading({ parts, className = "" }: { parts: string[]; className?: string }) {
+  return (
+    <motion.div variants={itemVariants} className={className}>
+      <h2 className="text-5xl sm:text-7xl md:text-8xl lg:text-[clamp(4.5rem,6vw,8.5rem)] font-black tracking-tighter leading-[0.84] uppercase font-sans text-right block">
+        {parts.map((part, index) => (
+          <span key={index} className="block">
+            {part}
+          </span>
+        ))}
+      </h2>
+    </motion.div>
+  );
+}
+
 export default function Hero({ profile }: HeroProps) {
   // Process full name into uppercase parts for line-by-line display
   const fullName = (profile.full_name || "NADHIV ADAM").toUpperCase();
@@ -40,98 +83,84 @@ export default function Hero({ profile }: HeroProps) {
   return (
     <section
       id="home"
-      className="relative h-[100svh] min-h-[100svh] w-full bg-[#E5E5E5] dark:bg-[#0E0E10] text-[#0A0A0A] dark:text-[#ECECEC] flex flex-col justify-between pt-24 sm:pt-28 lg:pt-24 pb-6 sm:pb-8 lg:pb-8 px-6 sm:px-10 lg:px-16 overflow-hidden transition-colors duration-300 select-none"
+      className="relative h-[100svh] min-h-[100svh] w-full bg-[#E5E5E5] dark:bg-[#0E0E10] text-[#0A0A0A] dark:text-[#ECECEC] flex flex-col justify-between pt-20 sm:pt-24 lg:pt-24 pb-6 sm:pb-8 lg:pb-10 px-6 sm:px-10 lg:px-16 transition-colors duration-300 select-none overflow-x-hidden"
     >
       <motion.div
         variants={containerVariants}
-        initial="hidden"
+        initial={false}
         animate="visible"
-        className="w-full max-w-[1440px] mx-auto h-full flex flex-col justify-between overflow-hidden"
+        className="w-full max-w-[1440px] mx-auto h-full flex flex-col justify-between"
       >
-        {/* TOP SECTION: Headline + Photo Banner */}
-        <div className="flex flex-col items-start w-full">
-          {/* Top Left Title */}
-          <motion.div variants={itemVariants} className="w-full">
-            <h1 className="text-5xl sm:text-7xl md:text-8xl lg:text-[6rem] xl:text-[7.25rem] 2xl:text-[8.5rem] font-black tracking-tighter leading-[0.84] uppercase font-sans text-left">
-              <span className="block">CREATIVE</span>
-              <span className="block">DEVELOPER</span>
-            </h1>
-          </motion.div>
+        {/* === MOBILE/TABLET LAYOUT (< 1024px) === */}
+        <div className="flex flex-col lg:hidden h-full w-full justify-between">
+          {/* Main Content Group — centered vertically with my-auto */}
+          <div className="flex flex-col w-full my-auto gap-3 sm:gap-4 py-2">
+            {/* Heading */}
+            <motion.div variants={itemVariants} className="w-full shrink-0">
+              <h1 className="text-5xl sm:text-7xl md:text-8xl font-black tracking-tighter leading-[0.84] uppercase font-sans text-left">
+                <span className="block">WEB</span>
+                <span className="block">DEVELOPER</span>
+              </h1>
+            </motion.div>
 
-          {/* Photo Banner */}
-          <motion.div
-            variants={itemVariants}
-            className="mt-2.5 sm:mt-4 lg:mt-4 relative w-full max-w-[320px] sm:max-w-[400px] md:max-w-[460px] lg:max-w-[340px] xl:max-w-[380px] aspect-[1.3/1] sm:aspect-[1.5/1] lg:aspect-[1.85/1] overflow-hidden bg-neutral-900 border border-black/15 dark:border-white/15 shadow-2xl group"
-          >
+            {/* Photo */}
+            <motion.div
+              variants={itemVariants}
+              className="mx-auto relative w-[72%] sm:w-[65%] md:w-[55%] aspect-[1.25/1] sm:aspect-[1.3/1] max-h-[35svh] overflow-hidden bg-neutral-900 shadow-2xl group shrink-0 my-8 sm:my-6"
+            >
+              <Image
+                src="/nadhiv-suit-original.webp"
+                alt={profile.full_name || "Nadhiv Adam"}
+                fill
+                className="object-cover object-[center_20%] grayscale contrast-[1.1] brightness-95 group-hover:grayscale-0 group-hover:scale-105 transition-all duration-700 ease-out"
+                priority
+                fetchPriority="high"
+                sizes="(max-width: 640px) 72vw, (max-width: 768px) 65vw, 55vw"
+              />
+            </motion.div>
+
+            {/* Name */}
+            <NameHeading parts={nameParts} className="w-full text-right shrink-0" />
+          </div>
+
+          {/* Tagline — stays pinned at the bottom */}
+          <TaglineScroll className="pt-2" />
+        </div>
+
+        {/* === DESKTOP LAYOUT (>= 1024px, including iPad Pro) === */}
+        {/* Desktop Top: Heading */}
+        <motion.div variants={itemVariants} className="hidden lg:block w-full shrink-0">
+          <h1 className="lg:text-[clamp(4.5rem,6vw,8.5rem)] font-black tracking-tighter leading-[0.84] uppercase font-sans text-left">
+            <span className="block">WEB</span>
+            <span className="block">DEVELOPER</span>
+          </h1>
+        </motion.div>
+
+        {/* Desktop Middle: Photo (centered vertically in available middle space) */}
+        <motion.div
+          variants={itemVariants}
+          className="hidden lg:flex items-center justify-center my-auto w-full flex-1 min-h-0 py-2"
+        >
+          <div className="relative w-auto h-full max-h-[38vh] xl:max-h-[44vh] aspect-[1.25/1] overflow-hidden bg-neutral-900 shadow-2xl group">
             <Image
-              src="/nadhiv-suit-original.png"
+              src="/nadhiv-suit-original.webp"
               alt={profile.full_name || "Nadhiv Adam"}
               fill
               className="object-cover object-[center_20%] grayscale contrast-[1.1] brightness-95 group-hover:grayscale-0 group-hover:scale-105 transition-all duration-700 ease-out"
               priority
-              sizes="(max-width: 640px) 320px, (max-width: 768px) 400px, 380px"
+              fetchPriority="high"
+              sizes="(max-width: 1280px) 420px, 520px"
             />
-          </motion.div>
-        </div>
-
-        {/* MIDDLE SECTION FOR MOBILE: Name Aligned Right */}
-        <motion.div
-          variants={itemVariants}
-          className="w-full text-right lg:hidden my-auto"
-        >
-          <h2 className="text-5xl sm:text-7xl md:text-8xl font-black tracking-tighter leading-[0.84] uppercase font-sans text-right block">
-            {nameParts.map((part, index) => (
-              <span key={index} className="block">
-                {part}
-              </span>
-            ))}
-          </h2>
+          </div>
         </motion.div>
 
-        {/* BOTTOM SECTION: Arrow Tagline on Left + Desktop Name on Right */}
-        <div className="flex flex-col lg:flex-row items-start lg:items-end justify-between w-full gap-4 lg:gap-8 pb-1">
+        {/* Desktop Bottom: Tagline on Left + Name on Right */}
+        <div className="hidden lg:flex flex-row items-end justify-between w-full gap-8 pb-1 shrink-0">
           {/* Bottom Left: Arrow + Tagline */}
-          <motion.div
-            variants={itemVariants}
-            className="flex items-end gap-3 sm:gap-4 md:gap-5"
-          >
-            <a
-              href="#about"
-              aria-label="Scroll to About"
-              className="group flex items-center justify-center p-1 transition-transform duration-300 hover:translate-y-2 shrink-0"
-            >
-              <svg
-                className="w-8 h-8 sm:w-10 sm:h-10 md:w-11 md:h-11 lg:w-11 lg:h-11 text-[#0A0A0A] dark:text-[#ECECEC] stroke-[2]"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M19.5 13.5L12 21m0 0l-7.5-7.5M12 21V3"
-                />
-              </svg>
-            </a>
+          <TaglineScroll />
 
-            <div className="text-xs sm:text-xs md:text-xs font-black tracking-wider uppercase leading-snug max-w-[210px] sm:max-w-[240px] text-[#0A0A0A] dark:text-[#ECECEC]">
-              I SUPPORT DESIGNERS AND AGENCIES WITH CREATIVE DEVELOPMENT
-            </div>
-          </motion.div>
-
-          {/* Desktop Only Bottom Right Name */}
-          <motion.div
-            variants={itemVariants}
-            className="hidden lg:block text-right w-auto"
-          >
-            <h2 className="lg:text-[6rem] xl:text-[7.25rem] 2xl:text-[8.5rem] font-black tracking-tighter leading-[0.84] uppercase font-sans">
-              {nameParts.map((part, index) => (
-                <span key={index} className="block">
-                  {part}
-                </span>
-              ))}
-            </h2>
-          </motion.div>
+          {/* Bottom Right Name */}
+          <NameHeading parts={nameParts} className="text-right w-auto" />
         </div>
 
         {/* Hidden SEO Text */}
@@ -144,6 +173,7 @@ export default function Hero({ profile }: HeroProps) {
     </section>
   );
 }
+
 
 
 

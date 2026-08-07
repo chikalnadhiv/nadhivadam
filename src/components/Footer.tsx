@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Mail } from "lucide-react";
 import type { Profile } from "@/lib/supabase";

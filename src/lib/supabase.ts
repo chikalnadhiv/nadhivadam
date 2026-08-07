@@ -79,7 +79,7 @@ export const MOCK_PROJECTS: Project[] = [
     id: '1',
     title: 'Apple.id',
     description: 'Website resmi Apple Indonesia adalah situs lokal milik Apple yang digunakan untuk menampilkan, mempromosikan, dan menjual produk.',
-    image: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1200&q=90',
+    image: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=600&q=75',
     tech: ['Next.js', 'React', 'Tailwind CSS', 'Recharts', 'Supabase'],
     link: 'https://github.com/nadhiv/apple-id',
     created_at: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
@@ -88,7 +88,7 @@ export const MOCK_PROJECTS: Project[] = [
     id: '2',
     title: 'Subway Indonesia',
     description: 'Website resmi Subway Indonesia adalah situs restoran fast food sandwich yang menampilkan menu, promo, dan lokasi restoran.',
-    image: 'https://images.unsplash.com/photo-1557821552-17105176677c?auto=format&fit=crop&w=1200&q=90',
+    image: 'https://images.unsplash.com/photo-1557821552-17105176677c?auto=format&fit=crop&w=600&q=75',
     tech: ['Next.js', 'TypeScript', 'Tailwind CSS', 'Framer Motion', 'Stripe'],
     link: 'https://github.com/nadhiv/subway-id',
     created_at: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString(),
@@ -97,7 +97,7 @@ export const MOCK_PROJECTS: Project[] = [
     id: '3',
     title: 'Instructure',
     description: 'Website Canvas by Instructure adalah platform Learning Management System (LMS) modern yang digunakan sekolah dan kampus.',
-    image: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1200&q=90',
+    image: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=600&q=75',
     tech: ['React', 'TypeScript', 'Framer Motion', 'OpenAI API', 'WebSockets'],
     link: 'https://github.com/nadhiv/instructure-lms',
     created_at: new Date().toISOString(),
@@ -154,8 +154,10 @@ const LS_KEYS = {
   PROFILE: 'nadhiv_portfolio_profile'
 };
 
+const isClient = typeof window !== 'undefined';
+
 function getLS<T>(key: string, defaultValue: T): T {
-  if (typeof window === 'undefined') return defaultValue;
+  if (!isClient) return defaultValue;
   const stored = localStorage.getItem(key);
   if (!stored) {
     localStorage.setItem(key, JSON.stringify(defaultValue));
@@ -163,16 +165,18 @@ function getLS<T>(key: string, defaultValue: T): T {
   }
   try {
     return JSON.parse(stored);
-  } catch (e) {
+  } catch {
     return defaultValue;
   }
 }
 
 function saveLS<T>(key: string, data: T) {
-  if (typeof window !== 'undefined') {
+  if (isClient) {
     localStorage.setItem(key, JSON.stringify(data));
   }
 }
+
+const generateId = () => Math.random().toString(36).substring(2, 11);
 
 // ==========================================
 // 4. Projects CRUD Operations
@@ -452,7 +456,7 @@ export async function getProfile(): Promise<Profile> {
           if (merged.youtube_url === undefined && localProfile.youtube_url !== undefined) {
             merged.youtube_url = localProfile.youtube_url;
           }
-        } catch (e) {
+        } catch {
           // ignore
         }
       }

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useTheme } from "next-themes";
 import { motion, AnimatePresence } from "framer-motion";
 import { Sun, Moon, Menu, X } from "lucide-react";
@@ -13,33 +14,73 @@ const NAV_ITEMS = [
   { label: "Projects", href: "#projects" },
 ];
 
+function isNavItemActive(href: string, pathname: string, activeSection: string): boolean {
+  const isHashLink = href.startsWith("#");
+  const sectionId = isHashLink ? href.substring(1) : "";
+  if (pathname === "/") {
+    if (isHashLink) return activeSection === sectionId;
+    if (href === "/") return activeSection === "home";
+  }
+  return !isHashLink && pathname === href;
+}
+
+function ThemeToggleBtn({
+  theme,
+  setTheme,
+  className = "p-2 text-foreground/60 hover:text-foreground transition-colors duration-200 cursor-pointer",
+}: {
+  theme?: string;
+  setTheme: (t: string) => void;
+  className?: string;
+}) {
+  return (
+    <button
+      onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+      className={`rounded-full ${className}`}
+      aria-label="Toggle Theme"
+    >
+      {theme === "dark" ? (
+        <Sun className="h-4 w-4 text-amber-400" />
+      ) : (
+        <Moon className="h-4 w-4 text-foreground/60" />
+      )}
+    </button>
+  );
+}
+
+const emptySubscribe = () => () => {};
+
 export default function Navbar() {
   const { theme, setTheme } = useTheme();
-  const [mounted, setMounted] = React.useState(false);
+  const mounted = React.useSyncExternalStore(emptySubscribe, () => true, () => false);
   const [isOpen, setIsOpen] = React.useState(false);
   const [activeSection, setActiveSection] = React.useState("home");
   const [scrolled, setScrolled] = React.useState(false);
   const [currentPathname, setCurrentPathname] = React.useState("");
 
   React.useEffect(() => {
-    setMounted(true);
     const pathname = window.location.pathname;
     setCurrentPathname(pathname);
 
-    // Set active section based on pathname initial state
     if (pathname === "/") {
       setActiveSection("home");
     }
 
+    let ticking = false;
     const handleScroll = () => {
-      setScrolled(window.scrollY > 20);
+      if (!ticking) {
+        window.requestAnimationFrame(() => {
+          setScrolled(window.scrollY > 20);
+          ticking = false;
+        });
+        ticking = true;
+      }
     };
 
     handleScroll();
 
     window.addEventListener("scroll", handleScroll, { passive: true });
 
-    // IntersectionObserver scrollspy
     let observer: IntersectionObserver | null = null;
     if (pathname === "/") {
       const sections = ["home", "about", "skills", "services", "projects", "contact"];
@@ -79,8 +120,6 @@ export default function Navbar() {
       document.body.style.overflow = "";
     };
   }, [isOpen]);
-
-  if (!mounted) return null;
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 w-full pointer-events-none">
@@ -132,28 +171,18 @@ export default function Navbar() {
             }}
           >
             {/* Logo */}
-            <a
+            <Link
               href="/"
               className="text-xl md:text-2xl font-bold italic tracking-tight text-foreground hover:opacity-80 transition-opacity select-none"
               style={{ fontFamily: "'Georgia', 'Times New Roman', serif" }}
             >
               Nadhiv.
-            </a>
+            </Link>
 
             {/* Desktop Nav Items */}
             <div className="hidden md:flex items-center gap-1">
               {NAV_ITEMS.map((item) => {
-                const isHashLink = item.href.startsWith("#");
-                const sectionId = isHashLink ? item.href.substring(1) : "";
-                let isActive = false;
-                if (currentPathname === "/") {
-                  isActive = isHashLink && activeSection === sectionId;
-                  if (!isHashLink && item.href === "/") {
-                    isActive = activeSection === "home";
-                  }
-                } else {
-                  isActive = !isHashLink && currentPathname === item.href;
-                }
+                const isActive = isNavItemActive(item.href, currentPathname, activeSection);
                 return (
                   <a
                     key={item.href}
@@ -179,17 +208,7 @@ export default function Navbar() {
 
             {/* Right Actions */}
             <div className="hidden md:flex items-center gap-3">
-              <button
-                onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-                className="rounded-full p-2 text-foreground/60 hover:text-foreground transition-colors duration-200 cursor-pointer"
-                aria-label="Toggle Theme"
-              >
-                {theme === "dark" ? (
-                  <Sun className="h-4 w-4 text-amber-400" />
-                ) : (
-                  <Moon className="h-4 w-4 text-foreground/60" />
-                )}
-              </button>
+              <ThemeToggleBtn theme={theme} setTheme={setTheme} />
 
               <a
                 href="#contact"
@@ -201,17 +220,7 @@ export default function Navbar() {
 
             {/* Mobile Actions */}
             <div className="flex items-center gap-2 md:hidden">
-              <button
-                onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-                className="rounded-full p-2 text-foreground/75 cursor-pointer"
-                aria-label="Toggle Theme"
-              >
-                {theme === "dark" ? (
-                  <Sun className="h-4 w-4 text-amber-400" />
-                ) : (
-                  <Moon className="h-4 w-4 text-foreground/60" />
-                )}
-              </button>
+              <ThemeToggleBtn theme={theme} setTheme={setTheme} className="p-2 text-foreground/75 cursor-pointer" />
 
               <button
                 onClick={() => setIsOpen(!isOpen)}
@@ -227,22 +236,18 @@ export default function Navbar() {
           <AnimatePresence>
             {isOpen && (
               <motion.div
-                initial={{ opacity: 0, y: -15, scale: 0.95 }}
+                initial={{ opacity: 0, y: -12, scale: 0.96 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -15, scale: 0.95 }}
-                transition={{ type: "spring", damping: 25, stiffness: 220 }}
-                className="absolute top-full left-0 right-0 mt-2 z-50 flex flex-col gap-1 rounded-3xl p-4 shadow-xl md:hidden bg-white/85 dark:bg-[#0F0A1A]/85 backdrop-blur-2xl border border-white/30 dark:border-white/10"
+                exit={{ opacity: 0, y: -12, scale: 0.96 }}
+                transition={{ type: "spring", damping: 25, stiffness: 280 }}
+                className="absolute top-full left-0 right-0 mt-3 z-50 flex flex-col gap-1.5 rounded-3xl p-3.5 shadow-2xl md:hidden bg-[#FAF8F5]/95 dark:bg-[#130B1C]/95 backdrop-blur-2xl border-0 border-none outline-none"
               >
                 {NAV_ITEMS.map((item, idx) => {
-                  const isHashLink = item.href.startsWith("#");
-                  const sectionId = isHashLink ? item.href.substring(1) : "";
-                  let isActive = false;
-                  if (typeof window !== "undefined" && window.location.pathname === "/") {
-                    isActive = isHashLink && activeSection === sectionId;
-                    if (!isHashLink && item.href === "/") {
-                      isActive = activeSection === "home";
-                    }
-                  }
+                  const isActive = isNavItemActive(
+                    item.href,
+                    typeof window !== "undefined" ? window.location.pathname : "",
+                    activeSection
+                  );
                   return (
                     <motion.a
                       key={item.href}
@@ -250,27 +255,27 @@ export default function Navbar() {
                       onClick={() => setIsOpen(false)}
                       initial={{ opacity: 0, x: -10 }}
                       animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: 0.03 * idx, duration: 0.2 }}
-                      className={`flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200
+                      transition={{ delay: 0.04 * idx, duration: 0.2 }}
+                      className={`flex items-center justify-between px-4 py-3 rounded-2xl text-base font-semibold transition-all duration-200
                         ${isActive
-                          ? 'text-foreground bg-primary/5'
-                          : 'text-muted-foreground hover:text-foreground hover:bg-foreground/5'
+                          ? 'text-[#f15153] dark:text-[#f15153] bg-[#f15153]/10 font-bold'
+                          : 'text-foreground/80 hover:text-foreground hover:bg-foreground/5'
                         }`}
                     >
                       <span>{item.label}</span>
                       {isActive && (
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#f15153]" />
+                        <span className="w-2 h-2 rounded-full bg-[#f15153] shadow-xs" />
                       )}
                     </motion.a>
                   );
                 })}
 
                 {/* Mobile Contact Button */}
-                <div className="pt-3 mt-2 border-t border-border/30">
+                <div className="pt-2 mt-1 border-none">
                   <a
                     href="#contact"
                     onClick={() => setIsOpen(false)}
-                    className="btn-accent w-full !text-xs justify-center"
+                    className="btn-accent w-full !py-3 !text-sm font-semibold justify-center shadow-md rounded-2xl"
                   >
                     Contact
                   </a>
@@ -283,3 +288,4 @@ export default function Navbar() {
     </header>
   );
 }
+
