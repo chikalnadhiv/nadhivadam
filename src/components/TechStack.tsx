@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, type Variants } from "framer-motion";
 import type { Skill } from "@/lib/supabase";
 import {
   Cpu,
@@ -16,7 +16,6 @@ import {
   GitBranch
 } from "lucide-react";
 
-// Map string keys to Lucide React Icons
 const IconMap: Record<string, React.ComponentType<any>> = {
   Cpu,
   Boxes,
@@ -34,108 +33,127 @@ function getIconComponent(iconName: string) {
   return IconMap[iconName] || Code2;
 }
 
-// Function to resolve visual hover glow boundaries based on icon name
-function getHoverStyles(iconName: string): string {
-  switch (iconName) {
-    case "Cpu":
-      return "group-hover:border-zinc-400 group-hover:shadow-[0_0_15px_-3px_rgba(255,255,255,0.1)]";
-    case "Boxes":
-      return "group-hover:border-cyan-400 group-hover:shadow-[0_0_15px_-3px_rgba(34,211,238,0.2)]";
-    case "Code2":
-      return "group-hover:border-blue-500 group-hover:shadow-[0_0_15px_-3px_rgba(59,130,246,0.2)]";
-    case "Layers":
-      return "group-hover:border-sky-400 group-hover:shadow-[0_0_15px_-3px_rgba(56,189,248,0.2)]";
-    case "Sparkles":
-      return "group-hover:border-fuchsia-400 group-hover:shadow-[0_0_15px_-3px_rgba(232,121,249,0.2)]";
-    case "Terminal":
-      return "group-hover:border-green-500 group-hover:shadow-[0_0_15px_-3px_rgba(34,197,94,0.2)]";
-    case "CloudLightning":
-      return "group-hover:border-emerald-400 group-hover:shadow-[0_0_15px_-3px_rgba(52,211,153,0.2)]";
-    case "Database":
-      return "group-hover:border-blue-400 group-hover:shadow-[0_0_15px_-3px_rgba(96,165,250,0.2)]";
-    case "Workflow":
-      return "group-hover:border-indigo-400 group-hover:shadow-[0_0_15px_-3px_rgba(129,140,248,0.2)]";
-    case "GitBranch":
-      return "group-hover:border-orange-500 group-hover:shadow-[0_0_15px_-3px_rgba(249,115,22,0.2)]";
-    default:
-      return "group-hover:border-primary/45 group-hover:shadow-[0_0_15px_-3px_rgba(79,119,45,0.25)]";
-  }
-}
+const listVariants: Variants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.08,
+      delayChildren: 0.1,
+    },
+  },
+};
+
+const itemVariants: Variants = {
+  hidden: { opacity: 0, y: 15 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.5,
+      ease: [0.215, 0.61, 0.355, 1] as const,
+    },
+  },
+};
 
 interface TechStackProps {
   skills: Skill[];
 }
 
 export default function TechStack({ skills }: TechStackProps) {
-  const [activeTab, setActiveTab] = React.useState<"all" | "frontend" | "backend" | "tools">("all");
-
-  const filteredTech = skills.filter(
-    (item) => activeTab === "all" || item.category === activeTab
-  );
+  const categories = [
+    {
+      id: "frontend",
+      title: "Frontend Development",
+      items: skills.filter((s) => s.category === "frontend"),
+    },
+    {
+      id: "backend",
+      title: "Backend & Database",
+      items: skills.filter((s) => s.category === "backend"),
+    },
+    {
+      id: "tools",
+      title: "Tools & Workflow",
+      items: skills.filter((s) => s.category === "tools"),
+    },
+  ];
 
   return (
-    <section id="skills" className="py-20 md:py-28 transition-colors duration-300">
+    <section id="skills" className="py-24 md:py-32 bg-[#FAF8F5] dark:bg-[#130B1C]/60 overflow-hidden">
       <div className="mx-auto max-w-6xl px-6 md:px-8">
-        {/* Section Header */}
-        <div className="flex flex-col items-center text-center mb-12">
-          <h2 className="text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
-            Skills &amp; <span className="gradient-text">Technologies</span>
+
+        {/* Section Heading — Animated */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.3 }}
+          transition={{ duration: 0.6, ease: [0.215, 0.61, 0.355, 1] as const }}
+          className="mb-14 md:mb-18"
+        >
+          <h2 className="text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight text-foreground">
+            Skills &amp;{" "}
+            <span
+              className="italic font-light text-[#f15153]"
+              style={{ fontFamily: "'Georgia', 'Times New Roman', serif" }}
+            >
+              stack.
+            </span>
           </h2>
-          <div className="divider-gradient mx-auto mt-4" />
-          <p className="mt-4 max-w-md text-muted-foreground text-sm sm:text-base">
-            The core tools, languages, and technologies I utilize to bring fully interactive digital interfaces to life. Proficient in modern frontend frameworks and backend technologies.
-          </p>
-        </div>
+        </motion.div>
 
-        {/* Tab Controls */}
-        <div className="flex justify-center mb-10">
-          <div className="glass flex gap-1 rounded-full p-1 text-sm bg-white/5 dark:bg-black/10 border border-white/10 dark:border-white/5">
-            {(["all", "frontend", "backend", "tools"] as const).map((tab) => (
-              <button
-                key={tab}
-                onClick={() => setActiveTab(tab)}
-                className={`rounded-full px-4 py-2 font-medium transition-all duration-300 capitalize cursor-pointer ${activeTab === tab
-                    ? "bg-gradient-to-r from-primary to-accent text-white shadow-lg shadow-primary/30"
-                    : "text-foreground/60 hover:text-foreground hover:bg-white/5"
-                  }`}
+        {/* Categorized Skills Grid — Staggered One-by-One Reveal */}
+        <div className="grid gap-12 lg:grid-cols-3">
+          {categories.map((cat, catIdx) => (
+            <motion.div
+              key={cat.id}
+              initial={{ opacity: 0, y: 25 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.5, delay: catIdx * 0.1, ease: [0.215, 0.61, 0.355, 1] }}
+              className="flex flex-col space-y-6"
+            >
+              {/* Category Header */}
+              <div>
+                <h3 className="text-lg font-bold tracking-tight text-foreground/90">
+                  {cat.title}
+                </h3>
+              </div>
+
+              {/* Category Skills List — Sequential Items Reveal */}
+              <motion.div
+                variants={listVariants}
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true, amount: 0.2 }}
+                className="flex flex-col space-y-2.5"
               >
-                {tab}
-              </button>
-            ))}
-          </div>
+                {cat.items.map((item) => {
+                  const Icon = getIconComponent(item.icon);
+                  return (
+                    <motion.div
+                      key={item.id}
+                      variants={itemVariants}
+                      whileHover={{ x: 4 }}
+                      transition={{ duration: 0.2 }}
+                      className="group flex items-center justify-between p-3.5 rounded-2xl bg-white/70 dark:bg-card/50 transition-all hover:bg-white dark:hover:bg-card hover:shadow-xs"
+                    >
+                      <div className="flex items-center gap-3.5">
+                        <div className="rounded-xl bg-secondary/80 dark:bg-muted p-2 text-foreground/70 group-hover:text-[#f15153] group-hover:bg-[#f15153]/10 transition-colors">
+                          <Icon className="h-4.5 w-4.5" />
+                        </div>
+                        <span className="text-sm font-medium text-foreground group-hover:text-[#f15153] transition-colors">
+                          {item.name}
+                        </span>
+                      </div>
+                    </motion.div>
+                  );
+                })}
+              </motion.div>
+            </motion.div>
+          ))}
         </div>
 
-        {/* Skills Cards Grid */}
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-          <AnimatePresence mode="popLayout">
-            {filteredTech.map((item, index) => {
-              const Icon = getIconComponent(item.icon);
-              const hoverStyle = getHoverStyles(item.icon);
-              return (
-                <motion.div
-                  key={item.id}
-                  layout
-                  initial={{ opacity: 0, y: 15 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.2 } }}
-                  transition={{
-                    duration: 0.4,
-                    delay: index * 0.02,
-                    ease: [0.215, 0.61, 0.355, 1],
-                  }}
-                  whileHover={{ y: -6, scale: 1.08 }}
-                  className={`group card-premium relative flex flex-col items-center justify-center p-6 text-center ${hoverStyle}`}
-                >
-                  <div className="mb-4 rounded-xl bg-gradient-to-br from-primary/15 to-accent/10 p-3 text-foreground/70 transition-all duration-300 group-hover:from-primary/25 group-hover:to-accent/20 group-hover:text-primary group-hover:shadow-lg group-hover:shadow-primary/20">
-                    <Icon className="h-6 w-6" />
-                  </div>
-                  <h3 className="text-sm font-semibold tracking-tight text-foreground truncate max-w-full transition-colors duration-300 group-hover:text-primary">{item.name}</h3>
-                  <span className="mt-1 text-[10px] uppercase font-semibold text-muted-foreground tracking-wider">{item.category}</span>
-                </motion.div>
-              );
-            })}
-          </AnimatePresence>
-        </div>
       </div>
     </section>
   );

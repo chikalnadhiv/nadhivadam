@@ -52,13 +52,6 @@ export default async function Home() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      {/* Dynamic Ambient Background Elements */}
-      <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
-        <div className="absolute -top-[10%] left-[20%] h-[40rem] w-[40rem] rounded-full bg-purple-500/5 blur-[120px] dark:bg-purple-500/5" />
-        <div className="absolute top-[40%] -right-[10%] h-[35rem] w-[35rem] rounded-full bg-indigo-500/5 blur-[120px] dark:bg-indigo-500/5" />
-        <div className="absolute -bottom-[10%] left-[10%] h-[45rem] w-[45rem] rounded-full bg-cyan-500/5 blur-[120px] dark:bg-cyan-500/5" />
-      </div>
-
       {/* Navigation header */}
       <Navbar />
 

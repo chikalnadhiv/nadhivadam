@@ -1,9 +1,31 @@
 "use client";
 
 import * as React from "react";
-import { motion } from "framer-motion";
-import { Award, Code, Globe, User } from "lucide-react";
+import { motion, type Variants } from "framer-motion";
 import type { Profile } from "@/lib/supabase";
+
+const containerVariants: Variants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.15,
+      delayChildren: 0.1,
+    },
+  },
+};
+
+const itemVariants: Variants = {
+  hidden: { opacity: 0, y: 25 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.7,
+      ease: [0.215, 0.61, 0.355, 1] as const,
+    },
+  },
+};
 
 interface AboutProps {
   profile: Profile;
@@ -11,75 +33,81 @@ interface AboutProps {
 
 export default function About({ profile }: AboutProps) {
   const stats = [
-    { label: "Years Experience", value: profile.exp_years || "4+", icon: Award },
-    { label: "Completed Projects", value: profile.completed_projects || "25+", icon: Code },
-    { label: "Websites Launched", value: profile.websites_launched || "15+", icon: Globe },
+    { label: "Years Experience", value: profile.exp_years || "4+" },
+    { label: "Completed Projects", value: profile.completed_projects || "25+" },
+    { label: "Websites Launched", value: profile.websites_launched || "15+" },
   ];
 
   return (
-    <section id="about" className="py-20 md:py-28 transition-colors duration-300">
+    <section id="about" className="py-24 md:py-32 bg-background overflow-hidden">
       <div className="mx-auto max-w-6xl px-6 md:px-8">
-        {/* Section Header */}
-        <div className="flex flex-col items-center text-center mb-12 md:mb-16">
-          <h2 className="text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
-            About <span className="gradient-text">Me</span>
+
+        {/* Section Heading — Animated */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.3 }}
+          transition={{ duration: 0.6, ease: [0.215, 0.61, 0.355, 1] as const }}
+          className="mb-14 md:mb-20"
+        >
+          <h2 className="text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight text-foreground">
+            About{" "}
+            <span
+              className="italic font-light text-[#f15153]"
+              style={{ fontFamily: "'Georgia', 'Times New Roman', serif" }}
+            >
+              me.
+            </span>
           </h2>
-          <div className="divider-gradient mx-auto mt-4" />
-        </div>
+        </motion.div>
 
-        <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
-          {/* Column 1: Narrative (Bio) */}
+        <div className="grid gap-12 lg:grid-cols-12 lg:items-start">
+          
+          {/* Narrative Body — Staggered One-by-One Reveal */}
           <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-100px" }}
-            transition={{ duration: 0.6, ease: [0.215, 0.61, 0.355, 1] }}
-            className="lg:col-span-7 flex flex-col justify-center"
+            variants={containerVariants}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true, amount: 0.2 }}
+            className="lg:col-span-7 space-y-6 text-foreground/80 dark:text-foreground/90 text-base sm:text-lg leading-relaxed font-normal"
           >
-            <div className="flex items-center gap-3 mb-4 text-primary">
-              <User className="h-5 w-5" />
-              <h3 className="text-xl font-bold tracking-tight">Who is {profile.full_name || "Nadhiv Adam"}?</h3>
-            </div>
-            
-            <p className="text-muted-foreground text-base leading-relaxed sm:text-lg">
-              {profile.bio_p1 || "I am an enthusiastic Web Developer deeply dedicated to creating user-centric, high-performance web applications. My path in coding started out of a fascination with making ideas tangible, and it has evolved into a career centered on writing robust typescript code, optimizing layouts, and creating premium experiences."}
-            </p>
-            
-            <p className="mt-4 text-muted-foreground text-base leading-relaxed sm:text-lg">
-              {profile.bio_p2 || "I love combining sophisticated aesthetics with reliable, modular architectures. Working with frameworks like Next.js, standardizing Tailwind configurations, and integrating real-time database backends like Supabase are my daily bread and butter. I pay immense attention to micro-animations, fast page loads, accessibility, and clean code principles."}
-            </p>
-            
-            <p className="mt-4 text-muted-foreground text-base leading-relaxed sm:text-lg">
-              {profile.bio_p3 || "When I'm not writing code or tweaking animations in Framer Motion, you can find me reviewing technical documentations, contributing to developer tools, or exploring next-generation design systems to continuously raise the bar."}
-            </p>
+            <motion.p variants={itemVariants}>
+              {profile.bio_p1 || "Saya Nadhiv Adam, seorang Web Developer yang berdomisili di Sukabumi, Indonesia. Saya berfokus dalam merancang dan menguji aplikasi web modern yang cepat, responsif, dan mudah digunakan."}
+            </motion.p>
+
+            <motion.p variants={itemVariants}>
+              {profile.bio_p2 || "Perjalanan saya di dunia web development dimulai dari rasa ingin tahu bagaimana sebuah ide dapat diubah menjadi produk digital yang berguna. Saya terbiasa bekerja dengan teknologi modern seperti React, Next.js, TypeScript, Tailwind CSS, serta integrasi backend Supabase."}
+            </motion.p>
+
+            <motion.p variants={itemVariants}>
+              {profile.bio_p3 || "Saya selalu memperhatikan detail tampilan, kerapihan struktur kode, serta performa aplikasi agar pengguna mendapatkan pengalaman terbaik."}
+            </motion.p>
           </motion.div>
 
-          {/* Column 2: Metrics / Cards */}
+          {/* Stats Column — Staggered One-by-One Reveal */}
           <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-100px" }}
-            transition={{ duration: 0.6, delay: 0.15, ease: [0.215, 0.61, 0.355, 1] }}
-            className="lg:col-span-5 grid gap-4 sm:grid-cols-3 lg:grid-cols-1"
+            variants={containerVariants}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true, amount: 0.2 }}
+            className="lg:col-span-5 flex flex-col justify-between space-y-8 pt-4 lg:pt-0"
           >
-            {stats.map((stat, index) => {
-              const Icon = stat.icon;
-              return (
-                <div
-                  key={index}
-                  className="card-premium flex items-center gap-4 p-6"
-                >
-                  <div className="rounded-xl bg-gradient-to-br from-primary/20 to-accent/10 p-4 text-primary transition-transform duration-300 group-hover:scale-110">
-                    <Icon className="h-6 w-6" />
-                  </div>
-                  <div className="flex-1">
-                    <div className="text-2xl font-bold text-foreground sm:text-3xl">{stat.value}</div>
-                    <div className="text-xs text-muted-foreground uppercase tracking-wider font-semibold mt-1">{stat.label}</div>
-                  </div>
+            {stats.map((stat, index) => (
+              <motion.div
+                key={index}
+                variants={itemVariants}
+                className="pb-6"
+              >
+                <div className="text-4xl sm:text-5xl font-extrabold text-foreground tracking-tight">
+                  {stat.value}
                 </div>
-              );
-            })}
+                <div className="text-xs uppercase font-medium tracking-wider text-muted-foreground mt-1">
+                  {stat.label}
+                </div>
+              </motion.div>
+            ))}
           </motion.div>
+
         </div>
       </div>
     </section>

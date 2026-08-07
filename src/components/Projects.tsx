@@ -1,8 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { motion } from "framer-motion";
-import { ExternalLink, FolderGit2 } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { ArrowUpRight, FolderGit2, ChevronDown, ChevronUp } from "lucide-react";
 import Image from "next/image";
 import type { Project } from "@/lib/supabase";
 
@@ -11,19 +11,19 @@ const containerVariants = {
   show: {
     opacity: 1,
     transition: {
-      staggerChildren: 0.12,
+      staggerChildren: 0.1,
     },
   },
 };
 
 const cardVariants = {
-  hidden: { opacity: 0, y: 30 },
+  hidden: { opacity: 0, y: 20 },
   show: {
     opacity: 1,
     y: 0,
     transition: {
-      duration: 0.6,
-      ease: [0.215, 0.61, 0.355, 1] as const, // easeOutCubic
+      duration: 0.5,
+      ease: [0.215, 0.61, 0.355, 1] as const,
     },
   },
 };
@@ -33,98 +33,143 @@ interface ProjectsProps {
 }
 
 export default function Projects({ projects }: ProjectsProps) {
-  return (
-    <section id="projects" className="py-20 md:py-28 transition-colors duration-300">
-      <div className="mx-auto max-w-6xl px-6 md:px-8">
-        {/* Section Header */}
-        <div className="flex flex-col items-center text-center mb-12 md:mb-16">
-          <h2 className="text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
-            Featured <span className="gradient-text">Projects</span>
-          </h2>
-          <div className="divider-gradient mx-auto mt-4" />
-          <p className="mt-4 max-w-md text-muted-foreground text-sm sm:text-base">
-            A curated selection of applications built with high-fidelity frontend design systems, serverless logic, and optimized performance.
-          </p>
-        </div>
+  // Handle scalability for > 3 or > 6 projects
+  const [showAll, setShowAll] = React.useState(false);
+  const INITIAL_COUNT = 6; // Shows up to 6 initially (or 3 if total is <= 6)
+  
+  const displayedProjects = showAll ? projects : projects.slice(0, INITIAL_COUNT);
+  const hasMore = projects.length > INITIAL_COUNT;
 
-        {/* Card Grid — data is pre-fetched on server, no loading state needed */}
+  return (
+    <section id="projects" className="py-24 md:py-32 bg-background">
+      <div className="mx-auto max-w-6xl px-6 md:px-8">
+
+        {/* Section Heading — Animated */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.3 }}
+          transition={{ duration: 0.6, ease: [0.215, 0.61, 0.355, 1] }}
+          className="mb-14 md:mb-18 flex flex-col md:flex-row md:items-end justify-between gap-4"
+        >
+          <div>
+            <h2 className="text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight text-foreground">
+              Featured{" "}
+              <span
+                className="italic font-light text-[#f15153]"
+                style={{ fontFamily: "'Georgia', 'Times New Roman', serif" }}
+              >
+                projects.
+              </span>
+            </h2>
+          </div>
+          {projects.length > 0 && (
+            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">
+              Showing {displayedProjects.length} of {projects.length} Projects
+            </span>
+          )}
+        </motion.div>
+
+        {/* Card Grid */}
         <motion.div
           variants={containerVariants}
           initial="hidden"
           whileInView="show"
-          viewport={{ once: true, margin: "-80px" }}
+          viewport={{ once: true, margin: "-60px" }}
           className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3"
         >
-          {projects.map((project, index) => (
-            <motion.div
-              key={project.id}
-              variants={cardVariants}
-              whileHover={{ y: -8, scale: 1.015 }}
-              transition={{ type: "spring", stiffness: 350, damping: 25 }}
-              className="group card-premium flex flex-col h-[420px]"
-            >
-              {/* Project Image Container */}
-              <div className="relative h-48 w-full overflow-hidden bg-gradient-to-br from-zinc-800 to-zinc-900">
-                {project.image ? (
-                  <Image
-                    src={project.image}
-                    alt={project.title}
-                    fill
-                    unoptimized
-                    className="object-cover transition-transform duration-500 group-hover:scale-110"
-                    loading={index === 0 ? "eager" : "lazy"}
-                  />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-zinc-900 to-black text-muted-foreground">
-                    <FolderGit2 className="h-12 w-12 opacity-60" />
+          <AnimatePresence mode="popLayout">
+            {displayedProjects.map((project, index) => (
+              <motion.div
+                key={project.id}
+                layout
+                variants={cardVariants}
+                initial="hidden"
+                animate="show"
+                exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.2 } }}
+                whileHover={{ y: -6 }}
+                className="group flex flex-col justify-between rounded-3xl overflow-hidden bg-[#FAF8F5] dark:bg-[#130B1C]/60 shadow-2xs hover:shadow-md transition-all duration-300"
+              >
+                {/* Project Image Link */}
+                <a
+                  href={project.link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="relative w-full aspect-[16/10] overflow-hidden bg-secondary/80 dark:bg-muted block"
+                >
+                  {project.image ? (
+                    <Image
+                      src={project.image}
+                      alt={project.title}
+                      fill
+                      unoptimized
+                      className="object-cover object-top transition-transform duration-700 ease-out group-hover:scale-105"
+                      loading={index === 0 ? "eager" : "lazy"}
+                      style={{ imageRendering: "auto" }}
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center text-muted-foreground">
+                      <FolderGit2 className="h-12 w-12 opacity-30" />
+                    </div>
+                  )}
+
+                  {/* Top-Right Floating Direct External Arrow Button */}
+                  <div className="absolute top-3.5 right-3.5 h-9 w-9 rounded-full bg-white/90 dark:bg-card/90 backdrop-blur-md flex items-center justify-center text-foreground group-hover:text-white group-hover:bg-[#f15153] shadow-xs transition-all duration-300">
+                    <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                   </div>
-                )}
-                {/* Premium Gradient Overlay */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent transition-opacity duration-300 group-hover:from-black/40" />
-              </div>
+                </a>
 
-              {/* Project Details */}
-              <div className="flex-1 p-6 flex flex-col justify-between">
-                <div>
-                  {/* Title */}
-                  <h3 className="text-lg font-bold tracking-tight text-foreground transition-all duration-300 group-hover:text-primary group-hover:translate-x-1">
-                    {project.title}
-                  </h3>
-                  
-                  {/* Description */}
-                  <p className="mt-2 text-sm text-muted-foreground line-clamp-3 leading-relaxed">
-                    {project.description}
-                  </p>
-                </div>
-
-                <div>
-                  {/* Tech Badges */}
-                  <div className="flex flex-wrap gap-2 mb-6">
-                    {project.tech.map((techItem) => (
-                      <span
-                        key={techItem}
-                        className="rounded-full bg-gradient-to-r from-primary/10 to-accent/10 px-3 py-1 text-xs font-semibold text-primary border border-primary/20 transition-all duration-300 group-hover:border-primary/40 group-hover:bg-primary/15"
-                      >
-                        {techItem}
-                      </span>
-                    ))}
+                {/* Project Details Content */}
+                <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
+                  <div>
+                    {/* Title with Link Hover */}
+                    <a
+                      href={project.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-xl font-bold tracking-tight text-foreground group-hover:text-[#f15153] transition-colors"
+                    >
+                      <span>{project.title}</span>
+                    </a>
+                    
+                    {/* Description */}
+                    <p className="mt-2.5 text-sm text-foreground/75 dark:text-foreground/80 line-clamp-3 leading-relaxed font-normal">
+                      {project.description}
+                    </p>
                   </div>
 
-                  {/* CTA Button Link */}
-                  <a
-                    href={project.link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-1.5 w-full btn-primary px-4 py-2.5 text-xs"
-                  >
-                    Explore Project
-                    <ExternalLink className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-                  </a>
+                  <div className="pt-2">
+                    {/* Tech Stack Badges */}
+                    <div className="flex flex-wrap gap-1.5">
+                      {project.tech.map((techItem) => (
+                        <span
+                          key={techItem}
+                          className="rounded-lg bg-white/80 dark:bg-card/80 px-2.5 py-1 text-xs font-medium text-foreground/70 dark:text-foreground/80"
+                        >
+                          {techItem}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </motion.div>
-          ))}
+              </motion.div>
+            ))}
+          </AnimatePresence>
         </motion.div>
+
+        {/* Load More / Show Less Button (Appears if total projects > INITIAL_COUNT) */}
+        {hasMore && (
+          <div className="mt-14 flex justify-center">
+            <button
+              onClick={() => setShowAll(!showAll)}
+              className="btn-accent inline-flex items-center gap-2 cursor-pointer"
+            >
+              <span>{showAll ? "Show Less Projects" : `View All Projects (${projects.length})`}</span>
+              {showAll ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+            </button>
+          </div>
+        )}
+
       </div>
     </section>
   );
