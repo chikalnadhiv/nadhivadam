@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useTheme } from "next-themes";
 import { motion, AnimatePresence } from "framer-motion";
-import { Sun, Moon, Menu, X } from "lucide-react";
+import { Sun, SunMedium, Moon, Menu, X } from "lucide-react";
 
 const NAV_ITEMS = [
   { label: "Home", href: "/" },
@@ -27,10 +27,12 @@ function isNavItemActive(href: string, pathname: string, activeSection: string):
 function ThemeToggleBtn({
   theme,
   setTheme,
+  mounted,
   className = "p-2 text-foreground/60 hover:text-foreground transition-colors duration-200 cursor-pointer",
 }: {
   theme?: string;
   setTheme: (t: string) => void;
+  mounted?: boolean;
   className?: string;
 }) {
   return (
@@ -39,8 +41,10 @@ function ThemeToggleBtn({
       className={`rounded-full ${className}`}
       aria-label="Toggle Theme"
     >
-      {theme === "dark" ? (
-        <Sun className="h-4 w-4 text-amber-400" />
+      {!mounted ? (
+        <span className="inline-block h-4 w-4" />
+      ) : theme === "dark" ? (
+        <SunMedium className="h-4 w-4 text-foreground" />
       ) : (
         <Moon className="h-4 w-4 text-foreground/60" />
       )}
@@ -208,7 +212,7 @@ export default function Navbar() {
 
             {/* Right Actions */}
             <div className="hidden md:flex items-center gap-3">
-              <ThemeToggleBtn theme={theme} setTheme={setTheme} />
+              <ThemeToggleBtn theme={theme} setTheme={setTheme} mounted={mounted} />
 
               <a
                 href="#contact"
@@ -220,7 +224,7 @@ export default function Navbar() {
 
             {/* Mobile Actions */}
             <div className="flex items-center gap-2 md:hidden">
-              <ThemeToggleBtn theme={theme} setTheme={setTheme} className="p-2 text-foreground/75 cursor-pointer" />
+              <ThemeToggleBtn theme={theme} setTheme={setTheme} mounted={mounted} className="p-2 text-foreground/75 cursor-pointer" />
 
               <button
                 onClick={() => setIsOpen(!isOpen)}
@@ -245,7 +249,7 @@ export default function Navbar() {
                 {NAV_ITEMS.map((item, idx) => {
                   const isActive = isNavItemActive(
                     item.href,
-                    typeof window !== "undefined" ? window.location.pathname : "",
+                    currentPathname,
                     activeSection
                   );
                   return (

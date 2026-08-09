@@ -176,7 +176,7 @@ export function ProjectForm({ project, onSuccess, onCancel }: ProjectFormProps) 
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5 text-left">
+    <form onSubmit={handleSubmit} className="space-y-5 text-left font-sans">
       {/* Title */}
       <div className="space-y-1.5">
         <label className="text-xs font-bold text-muted-foreground tracking-wider uppercase">
@@ -187,7 +187,7 @@ export function ProjectForm({ project, onSuccess, onCancel }: ProjectFormProps) 
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="e.g. Cyberpunk Hub"
-          className="w-full px-4 py-2.5 rounded-xl border border-border bg-secondary/10 text-sm placeholder:text-muted-foreground/40 text-foreground transition-all focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 focus:bg-background"
+          className="w-full px-4 py-3 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-sm placeholder:text-muted-foreground/40 text-foreground transition-all focus:outline-none focus:ring-2 focus:ring-[#f15153]/50 font-medium"
           required
         />
       </div>
@@ -202,7 +202,7 @@ export function ProjectForm({ project, onSuccess, onCancel }: ProjectFormProps) 
           onChange={(e) => setDescription(e.target.value)}
           placeholder="Detailed description of the features, systems architecture, and technology implementations..."
           rows={3}
-          className="w-full px-4 py-2.5 rounded-xl border border-border bg-secondary/10 text-sm placeholder:text-muted-foreground/40 text-foreground transition-all focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 focus:bg-background resize-none"
+          className="w-full px-4 py-3 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-sm placeholder:text-muted-foreground/40 text-foreground transition-all focus:outline-none focus:ring-2 focus:ring-[#f15153]/50 resize-none font-medium"
           required
         />
       </div>
@@ -215,11 +215,12 @@ export function ProjectForm({ project, onSuccess, onCancel }: ProjectFormProps) 
 
         {image ? (
           /* Preview Banner */
-          <div className="relative h-44 w-full rounded-2xl overflow-hidden border border-border group bg-zinc-900">
+          <div className="relative h-44 w-full rounded-2xl overflow-hidden border-0 group bg-zinc-900 shadow-inner">
             <Image
               src={image}
               alt="Project preview"
               fill
+              sizes="(max-width: 768px) 100vw, 50vw"
               className="object-cover transition-transform duration-300 group-hover:scale-102"
               unoptimized={image.startsWith("blob:")}
             />
@@ -227,7 +228,7 @@ export function ProjectForm({ project, onSuccess, onCancel }: ProjectFormProps) 
               <button
                 type="button"
                 onClick={triggerFileInput}
-                className="flex items-center gap-1.5 bg-background border border-border hover:bg-secondary text-foreground text-xs font-semibold px-3 py-1.5 rounded-lg transition cursor-pointer"
+                className="flex items-center gap-1.5 bg-background border-0 hover:bg-secondary text-foreground text-xs font-semibold px-3.5 py-2 rounded-xl transition cursor-pointer"
               >
                 <FileUp className="h-3.5 w-3.5" />
                 Change File
@@ -235,7 +236,7 @@ export function ProjectForm({ project, onSuccess, onCancel }: ProjectFormProps) 
               <button
                 type="button"
                 onClick={() => setImage("")}
-                className="flex items-center gap-1.5 bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition cursor-pointer"
+                className="flex items-center gap-1.5 bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition cursor-pointer border-0"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 Remove
@@ -243,26 +244,26 @@ export function ProjectForm({ project, onSuccess, onCancel }: ProjectFormProps) 
             </div>
           </div>
         ) : (
-          /* Dropzone */
+          /* Borderless Soft Dropzone */
           <div
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
             onDrop={handleDrop}
             onClick={triggerFileInput}
-            className={`h-44 w-full rounded-2xl border-2 border-dashed flex flex-col items-center justify-center p-6 text-center cursor-pointer transition-all duration-300 ${
+            className={`h-44 w-full rounded-2xl border-0 flex flex-col items-center justify-center p-6 text-center cursor-pointer transition-all duration-300 ${
               isDragOver
-                ? "border-primary bg-primary/5 scale-101"
+                ? "bg-[#f15153]/10 scale-101"
                 : uploading
-                ? "border-border bg-secondary/5 cursor-wait"
-                : "border-border hover:border-primary/50 hover:bg-secondary/10"
+                ? "bg-zinc-200/30 dark:bg-zinc-900/40 cursor-wait"
+                : "bg-zinc-200/50 dark:bg-zinc-900/60 hover:bg-zinc-200/70 dark:hover:bg-zinc-900/80"
             }`}
           >
             {uploading ? (
               <div className="flex flex-col items-center gap-3 w-full max-w-[200px]">
-                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                <Loader2 className="h-8 w-8 animate-spin text-[#f15153]" />
                 <div className="w-full bg-secondary rounded-full h-1.5 overflow-hidden">
                   <div 
-                    className="bg-primary h-full rounded-full transition-all duration-150"
+                    className="bg-[#f15153] h-full rounded-full transition-all duration-150"
                     style={{ width: `${uploadProgress ?? 0}%` }}
                   />
                 </div>
@@ -272,11 +273,11 @@ export function ProjectForm({ project, onSuccess, onCancel }: ProjectFormProps) 
               </div>
             ) : (
               <>
-                <div className="h-10 w-10 rounded-xl bg-secondary flex items-center justify-center text-muted-foreground mb-3 border border-border">
-                  <ImagePlus className="h-5 w-5" />
+                <div className="h-11 w-11 rounded-2xl bg-zinc-200/70 dark:bg-zinc-800/70 flex items-center justify-center text-foreground mb-2.5 border-0">
+                  <ImagePlus className="h-5 w-5 text-[#f15153]" />
                 </div>
-                <p className="text-sm font-semibold text-foreground">
-                  Drag and drop screenshot, or <span className="text-primary hover:underline">browse</span>
+                <p className="text-xs sm:text-sm font-semibold text-foreground">
+                  Drag and drop screenshot, or <span className="text-[#f15153] hover:underline font-bold">browse</span>
                 </p>
                 <p className="text-[11px] text-muted-foreground mt-1">
                   Supports PNG, JPG, WebP up to 5MB
@@ -305,17 +306,17 @@ export function ProjectForm({ project, onSuccess, onCancel }: ProjectFormProps) 
         
         {/* Badges Container */}
         {tech.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 p-2.5 rounded-xl border border-border/80 bg-secondary/10 mb-2">
+          <div className="flex flex-wrap gap-1.5 p-3 rounded-2xl border-0 bg-zinc-200/40 dark:bg-zinc-900/50 mb-2">
             {tech.map((badge, index) => (
               <span
                 key={`${badge}-${index}`}
-                className="inline-flex items-center gap-1 rounded-full bg-primary/10 border border-primary/20 px-2.5 py-0.5 text-xs font-semibold text-primary dark:text-purple-300"
+                className="inline-flex items-center gap-1 rounded-full bg-[#f15153]/10 px-3 py-1 text-xs font-bold text-[#f15153] border-0"
               >
                 {badge}
                 <button
                   type="button"
                   onClick={() => handleRemoveTech(index)}
-                  className="rounded-full p-0.5 text-primary hover:bg-primary/20 hover:text-foreground transition cursor-pointer"
+                  className="rounded-full p-0.5 text-[#f15153] hover:bg-[#f15153]/20 transition cursor-pointer border-0"
                 >
                   <X className="h-3 w-3" />
                 </button>
@@ -332,12 +333,12 @@ export function ProjectForm({ project, onSuccess, onCancel }: ProjectFormProps) 
             onChange={(e) => setCurrentTech(e.target.value)}
             onKeyDown={handleTechInputKeyDown}
             placeholder="Type technology (e.g. Next.js) and press Enter"
-            className="w-full pl-4 pr-12 py-2.5 rounded-xl border border-border bg-secondary/10 text-sm placeholder:text-muted-foreground/40 text-foreground transition-all focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 focus:bg-background"
+            className="w-full pl-4 pr-12 py-3 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-sm placeholder:text-muted-foreground/40 text-foreground transition-all focus:outline-none focus:ring-2 focus:ring-[#f15153]/50 font-medium"
           />
           <button
             type="button"
             onClick={handleAddTech}
-            className="absolute right-2 bg-primary hover:bg-primary-hover text-white rounded-lg p-1.5 transition cursor-pointer"
+            className="absolute right-2 bg-[#f15153] hover:bg-[#d93d3f] text-white rounded-lg p-2 transition cursor-pointer border-0"
             aria-label="Add tech stack"
           >
             <Plus className="h-4 w-4" />
@@ -359,29 +360,26 @@ export function ProjectForm({ project, onSuccess, onCancel }: ProjectFormProps) 
             value={link}
             onChange={(e) => setLink(e.target.value)}
             placeholder="https://github.com/username/repo-name"
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-border bg-secondary/10 text-sm placeholder:text-muted-foreground/40 text-foreground transition-all focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 focus:bg-background"
+            className="w-full pl-10 pr-4 py-3 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-sm placeholder:text-muted-foreground/40 text-foreground transition-all focus:outline-none focus:ring-2 focus:ring-[#f15153]/50 font-medium"
             required
           />
         </div>
       </div>
 
-      {/* Divider */}
-      <div className="h-[1px] w-full bg-border/40 my-2" />
-
-      {/* Buttons */}
-      <div className="flex items-center justify-end gap-3 pt-2">
+      {/* Action Buttons */}
+      <div className="flex items-center justify-end gap-3 pt-4 border-0">
         <button
           type="button"
           onClick={onCancel}
           disabled={submitting || uploading}
-          className="px-4 py-2.5 rounded-xl border border-border text-foreground hover:bg-secondary text-sm font-semibold transition cursor-pointer disabled:opacity-50"
+          className="px-4 py-2.5 rounded-xl border-0 bg-zinc-200/60 dark:bg-zinc-800/60 text-foreground hover:bg-secondary text-xs font-semibold transition cursor-pointer disabled:opacity-50"
         >
           Cancel
         </button>
         <button
           type="submit"
           disabled={submitting || uploading}
-          className="flex items-center gap-1.5 bg-primary text-primary-foreground hover:shadow-lg hover:shadow-primary/20 px-5 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer disabled:opacity-50"
+          className="flex items-center gap-1.5 bg-[#f15153] text-white font-bold hover:bg-[#d93d3f] px-5 py-2.5 rounded-xl text-xs transition cursor-pointer disabled:opacity-50 border-0"
         >
           {submitting ? (
             <>

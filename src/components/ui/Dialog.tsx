@@ -58,19 +58,19 @@ export function Dialog({ isOpen, onClose, title, children }: DialogProps) {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 15 }}
             transition={{ type: "spring", duration: 0.4, bounce: 0.15 }}
-            className="relative z-10 w-full max-w-lg rounded-3xl border border-border/80 bg-card p-6 shadow-2xl overflow-hidden glass max-h-[90vh] flex flex-col"
+            className="relative z-10 w-full max-w-lg rounded-3xl border-0 bg-card p-6 shadow-2xl overflow-hidden glass max-h-[90vh] flex flex-col"
           >
             {/* Ambient inner background blur flare */}
-            <div className="absolute -top-12 -right-12 h-36 w-36 rounded-full bg-primary/10 blur-3xl pointer-events-none" />
+            <div className="absolute -top-12 -right-12 h-36 w-36 rounded-full bg-[#f15153]/10 blur-3xl pointer-events-none" />
 
             {/* Header */}
-            <div className="flex items-center justify-between pb-4 border-b border-border/40 relative z-10 shrink-0">
+            <div className="flex items-center justify-between pb-4 border-0 relative z-10 shrink-0">
               <h3 className="text-xl font-bold tracking-tight text-foreground">
                 {title}
               </h3>
               <button
                 onClick={onClose}
-                className="rounded-full p-1.5 text-muted-foreground hover:text-foreground hover:bg-secondary/80 transition-all duration-200 cursor-pointer"
+                className="rounded-full p-1.5 text-muted-foreground hover:text-foreground hover:bg-secondary/80 transition-all duration-200 cursor-pointer border-0"
                 aria-label="Close dialog"
               >
                 <X className="h-5 w-5" />

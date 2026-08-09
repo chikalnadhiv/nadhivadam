@@ -23,30 +23,33 @@ import {
   Eye, 
   Database, 
   Layers, 
-  Link2,
-  FileCheck2,
   AlertTriangle,
   Loader2,
   Mail,
-  User,
   Settings,
-  MailOpen,
-  MapPin,
   Calendar,
   Sparkles,
-  Award
+  Quote,
+  KeyRound,
+  Save,
+  Sun,
+  SunMedium,
+  Moon,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
+import { useTheme } from "next-themes";
 import * as Icons from "lucide-react";
+import { getStoredQuotes, saveStoredQuotes, QuoteItem } from "@/lib/quotes";
 
-type DashboardTab = "projects" | "skills" | "inbox" | "profile";
+type DashboardTab = "projects" | "skills" | "inbox" | "profile" | "quotes" | "security";
 
 export default function AdminDashboardPage() {
   const router = useRouter();
-  const { user, loading: authLoading, signOut, isMocked } = useAuth();
+  const { user, loading: authLoading, signOut, updateCredentials, isMocked } = useAuth();
   const toast = useToast();
+  const { theme, setTheme } = useTheme();
+  const [mounted, setMounted] = React.useState(false);
 
   const [activeTab, setActiveTab] = React.useState<DashboardTab>("projects");
 
@@ -55,6 +58,21 @@ export default function AdminDashboardPage() {
   const [skills, setSkills] = React.useState<Skill[]>([]);
   const [messages, setMessages] = React.useState<Message[]>([]);
   const [profile, setProfile] = React.useState<Profile | null>(null);
+
+  // --- Quotes State ---
+  const [quotes, setQuotes] = React.useState<QuoteItem[]>([]);
+  const [editingQuote, setEditingQuote] = React.useState<QuoteItem | null>(null);
+  const [isQuoteFormOpen, setIsQuoteFormOpen] = React.useState(false);
+  const [quoteText, setQuoteText] = React.useState("");
+  const [quoteAuthor, setQuoteAuthor] = React.useState("");
+  const [quoteRole, setQuoteRole] = React.useState("");
+  const [quoteAvatar, setQuoteAvatar] = React.useState("");
+
+  // --- Security Settings State ---
+  const [adminUsername, setAdminUsername] = React.useState("");
+  const [newPassword, setNewPassword] = React.useState("");
+  const [confirmPassword, setConfirmPassword] = React.useState("");
+  const [updatingSecurity, setUpdatingSecurity] = React.useState(false);
 
   // --- Loading States ---
   const [loadingData, setLoadingData] = React.useState(true);
@@ -90,6 +108,14 @@ export default function AdminDashboardPage() {
   const [youtubeUrl, setYoutubeUrl] = React.useState("");
   const [savingProfile, setSavingProfile] = React.useState(false);
 
+  React.useEffect(() => {
+    setMounted(true);
+    setQuotes(getStoredQuotes());
+    if (typeof window !== "undefined") {
+      setAdminUsername(localStorage.getItem("nadhiv_admin_username") || "admin");
+    }
+  }, []);
+
   // Guard route: redirect unauthenticated users
   React.useEffect(() => {
     if (!authLoading && !user) {
@@ -105,35 +131,36 @@ export default function AdminDashboardPage() {
         getProjects(),
         getSkills(),
         getMessages(),
-        getProfile()
+        getProfile(),
       ]);
 
       setProjects(fetchedProjects);
       setSkills(fetchedSkills);
       setMessages(fetchedMessages);
-      setProfile(fetchedProfile);
 
-      // Populate Settings Inputs
-      setFullName(fetchedProfile.full_name);
-      setJobTitle(fetchedProfile.title);
-      setAvailability(fetchedProfile.availability);
-      setLocation(fetchedProfile.location);
-      setEmail(fetchedProfile.email);
-      setIntroBio(fetchedProfile.intro_bio);
-      setBioP1(fetchedProfile.bio_p1);
-      setBioP2(fetchedProfile.bio_p2);
-      setBioP3(fetchedProfile.bio_p3);
-      setExpYears(fetchedProfile.exp_years);
-      setCompletedProjects(fetchedProfile.completed_projects);
-      setWebsitesLaunched(fetchedProfile.websites_launched);
-      setGithubUrl(fetchedProfile.github_url);
-      setLinkedinUrl(fetchedProfile.linkedin_url);
-      setResumeUrl(fetchedProfile.resume_url || "");
-      setInstagramUrl(fetchedProfile.instagram_url || "");
-      setTwitterUrl(fetchedProfile.twitter_url || "");
-      setYoutubeUrl(fetchedProfile.youtube_url || "");
+      if (fetchedProfile) {
+        setProfile(fetchedProfile);
+        setFullName(fetchedProfile.full_name || "");
+        setJobTitle(fetchedProfile.title || "");
+        setAvailability(fetchedProfile.availability || "");
+        setLocation(fetchedProfile.location || "");
+        setEmail(fetchedProfile.email || "");
+        setIntroBio(fetchedProfile.intro_bio || "");
+        setBioP1(fetchedProfile.bio_p1 || "");
+        setBioP2(fetchedProfile.bio_p2 || "");
+        setBioP3(fetchedProfile.bio_p3 || "");
+        setExpYears(fetchedProfile.exp_years || "");
+        setCompletedProjects(fetchedProfile.completed_projects || "");
+        setWebsitesLaunched(fetchedProfile.websites_launched || "");
+        setGithubUrl(fetchedProfile.github_url || "");
+        setLinkedinUrl(fetchedProfile.linkedin_url || "");
+        setResumeUrl(fetchedProfile.resume_url || "");
+        setInstagramUrl(fetchedProfile.instagram_url || "");
+        setTwitterUrl(fetchedProfile.twitter_url || "");
+        setYoutubeUrl(fetchedProfile.youtube_url || "");
+      }
     } catch (err: any) {
-      toast.error(err.message || "Failed to load dashboard data.");
+      toast.error("Error loading dashboard resources: " + (err.message || err));
     } finally {
       setLoadingData(false);
     }
@@ -211,7 +238,6 @@ export default function AdminDashboardPage() {
     if (!msg.is_read) {
       try {
         await markMessageRead(msg.id, true);
-        // Update local state instantly
         setMessages(messages.map(m => m.id === msg.id ? { ...m, is_read: true } : m));
       } catch (err) {
         console.warn("Failed to mark message read on backend:", err);
@@ -220,7 +246,7 @@ export default function AdminDashboardPage() {
   };
 
   const handleMessageDelete = async (e: React.MouseEvent, id: string) => {
-    e.stopPropagation(); // prevent opening details
+    e.stopPropagation();
     try {
       await deleteMessage(id);
       setMessages(messages.filter(m => m.id !== id));
@@ -266,6 +292,105 @@ export default function AdminDashboardPage() {
     }
   };
 
+  // --- QUOTES WORKFLOW HANDLERS ---
+  const handleOpenAddQuote = () => {
+    setEditingQuote(null);
+    setQuoteText("");
+    setQuoteAuthor("Nadhiv Adam");
+    setQuoteRole("Full-Stack Software Engineer");
+    setQuoteAvatar("NA");
+    setIsQuoteFormOpen(true);
+  };
+
+  const handleOpenEditQuote = (q: QuoteItem) => {
+    setEditingQuote(q);
+    setQuoteText(q.text);
+    setQuoteAuthor(q.author);
+    setQuoteRole(q.role);
+    setQuoteAvatar(q.avatar);
+    setIsQuoteFormOpen(true);
+  };
+
+  const handleSaveQuote = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!quoteText.trim() || !quoteAuthor.trim()) {
+      toast.error("Quote text and author name are required.");
+      return;
+    }
+
+    let updatedQuotes: QuoteItem[];
+    if (editingQuote) {
+      updatedQuotes = quotes.map((q) =>
+        q.id === editingQuote.id
+          ? {
+              ...q,
+              text: quoteText.trim(),
+              author: quoteAuthor.trim(),
+              role: quoteRole.trim(),
+              avatar: quoteAvatar.trim() || "NA",
+            }
+          : q
+      );
+    } else {
+      const newQuote: QuoteItem = {
+        id: Date.now().toString(),
+        text: quoteText.trim(),
+        author: quoteAuthor.trim(),
+        role: quoteRole.trim(),
+        avatar: quoteAvatar.trim() || "NA",
+      };
+      updatedQuotes = [...quotes, newQuote];
+    }
+
+    setQuotes(updatedQuotes);
+    saveStoredQuotes(updatedQuotes);
+    setIsQuoteFormOpen(false);
+    toast.success(editingQuote ? "Quote updated!" : "New quote added!");
+  };
+
+  const handleDeleteQuote = (id: string) => {
+    if (quotes.length <= 1) {
+      toast.error("You must keep at least 1 quote for the login page.");
+      return;
+    }
+    const updated = quotes.filter((q) => q.id !== id);
+    setQuotes(updated);
+    saveStoredQuotes(updated);
+    toast.success("Quote removed.");
+  };
+
+  // --- SECURITY WORKFLOW HANDLERS ---
+  const handleSecuritySave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!adminUsername.trim()) {
+      toast.error("Username cannot be empty.");
+      return;
+    }
+    if (newPassword && newPassword !== confirmPassword) {
+      toast.error("Passwords do not match.");
+      return;
+    }
+
+    setUpdatingSecurity(true);
+    try {
+      const { error } = await updateCredentials(
+        adminUsername.trim(),
+        newPassword ? newPassword : undefined
+      );
+      if (error) {
+        toast.error(error.message || "Failed to update credentials.");
+      } else {
+        toast.success("Admin username & password updated successfully!");
+        setNewPassword("");
+        setConfirmPassword("");
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Error updating security settings.");
+    } finally {
+      setUpdatingSecurity(false);
+    }
+  };
+
   // --- Computations for Stats ---
   const tabCounts = React.useMemo(() => {
     const unreadMessages = messages.filter(m => !m.is_read).length;
@@ -274,10 +399,10 @@ export default function AdminDashboardPage() {
 
   if (authLoading || !user) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background text-foreground">
-        <div className="flex flex-col items-center gap-4">
-          <Loader2 className="h-10 w-10 animate-spin text-primary" />
-          <p className="text-muted-foreground text-sm font-semibold tracking-wide animate-pulse">
+      <div className="min-h-screen flex items-center justify-center bg-[#0F0A1A] text-white">
+        <div className="flex flex-col items-center gap-3">
+          <Loader2 className="h-8 w-8 animate-spin text-[#f15153]" />
+          <p className="text-zinc-400 text-xs font-medium tracking-wide">
             Verifying Admin Session...
           </p>
         </div>
@@ -286,89 +411,88 @@ export default function AdminDashboardPage() {
   }
 
   return (
-    <div className="relative min-h-screen flex flex-col bg-background text-foreground transition-colors duration-300">
-      {/* Ambient background glows */}
-      <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
-        <div className="absolute top-0 left-[20%] h-[35rem] w-[35rem] rounded-full bg-purple-500/3 blur-[120px] dark:bg-purple-500/3" />
-        <div className="absolute bottom-0 right-[20%] h-[35rem] w-[35rem] rounded-full bg-indigo-500/3 blur-[120px] dark:bg-indigo-500/3" />
-      </div>
+    <div className="relative min-h-screen flex flex-col bg-background text-foreground transition-colors duration-200 font-sans">
+      {/* Single Unified Clean Borderless Header Navbar */}
+      <header className="sticky top-0 z-40 w-full bg-background/90 backdrop-blur-xl border-0 shadow-xs transition-colors">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          {/* Top Level: Brand, Database Status & Right User Toolbar */}
+          <div className="h-16 flex items-center justify-between">
+            {/* Left: Brand logo & connection status */}
+            <div className="flex items-center gap-3">
+              <Link
+                href="/"
+                className="text-xl md:text-2xl font-bold italic tracking-tight text-foreground hover:opacity-80 transition-opacity select-none flex items-center gap-2"
+                style={{ fontFamily: "'Georgia', 'Times New Roman', serif" }}
+              >
+                Nadhiv.
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold not-italic font-sans uppercase bg-[#f15153] text-white tracking-wider shadow-xs">
+                  Admin
+                </span>
+              </Link>
 
-      {/* Sticky Header Panel */}
-      <header className="sticky top-0 z-40 w-full border-b border-border/40 bg-background/80 backdrop-blur-md">
-        <div className="mx-auto max-w-6xl px-6 md:px-8 h-18 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Link href="/" className="font-bold text-lg tracking-tight hover:opacity-90 transition flex items-center gap-2">
-              <span className="h-8 w-8 rounded-xl bg-primary flex items-center justify-center text-white shadow-md shadow-primary/20">
-                🚀
+              <span className={`hidden sm:inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold transition-colors ${
+                isMocked 
+                  ? "bg-amber-500/10 text-amber-600 dark:text-amber-400" 
+                  : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+              }`}>
+                <span className={`w-1.5 h-1.5 rounded-full ${isMocked ? "bg-amber-500" : "bg-emerald-500 animate-pulse"}`} />
+                {isMocked ? "Demo Mode" : "Supabase Live"}
               </span>
-              Nadhiv<span className="gradient-text">.admin</span>
-            </Link>
-            
-            <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
-              isMocked 
-                ? "bg-amber-500/10 border border-amber-500/20 text-amber-400" 
-                : "bg-emerald-500/10 border border-emerald-500/20 text-emerald-400"
-            }`}>
-              <Database className="h-3 w-3" />
-              {isMocked ? "Demo Mode (Local)" : "Live Supabase"}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <Link
-              href="/"
-              className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
-            >
-              <Eye className="h-4 w-4" />
-              View Site
-            </Link>
-
-            <div className="h-4 w-[1px] bg-border/60 hidden sm:block" />
-
-            <div className="hidden md:flex flex-col text-right">
-              <span className="text-xs font-semibold text-foreground truncate max-w-[150px]">{user.email}</span>
-              <span className="text-[10px] text-muted-foreground">Portfolio Admin</span>
             </div>
 
-            <button
-              onClick={handleSignOut}
-              className="flex items-center justify-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-rose-400 transition-colors bg-secondary/30 hover:bg-rose-500/10 border border-border/50 hover:border-rose-500/30 px-3.5 py-2 rounded-xl cursor-pointer"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              Sign Out
-            </button>
-          </div>
-        </div>
-      </header>
+            {/* Right: Actions toolbar */}
+            <div className="flex items-center gap-2">
+              <Link
+                href="/"
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-secondary/70 transition-all"
+              >
+                <Eye className="h-4 w-4" />
+                View Site
+              </Link>
 
-      {/* Main Workspace */}
-      <main className="relative z-10 flex-grow py-10">
-        <div className="mx-auto max-w-6xl px-6 md:px-8">
-          
-          {/* Welcome Section */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
-            <div>
-              <h1 className="text-3xl font-extrabold tracking-tight">
-                Control <span className="gradient-text">Command Center</span>
-              </h1>
-              <p className="text-xs sm:text-sm text-muted-foreground mt-1.5 leading-relaxed">
-                Configure your portfolio projects, technologies stack, settings, and read incoming messages.
-              </p>
+              {mounted && (
+                <button
+                  onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+                  className="p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary/70 transition-all cursor-pointer border-0"
+                  aria-label="Toggle Theme"
+                >
+                  {theme === "dark" ? (
+                    <SunMedium className="h-4 w-4 text-zinc-100" />
+                  ) : (
+                    <Moon className="h-4 w-4 text-zinc-600" />
+                  )}
+                </button>
+              )}
+
+              <div className="hidden md:flex flex-col text-right px-2 pr-3">
+                <span className="text-xs font-bold text-foreground truncate max-w-[140px]">{user.email}</span>
+                <span className="text-[10px] text-muted-foreground">Portfolio Owner</span>
+              </div>
+
+              <button
+                onClick={handleSignOut}
+                className="flex items-center gap-1.5 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-500/15 bg-rose-500/10 px-3.5 py-1.5 rounded-xl transition-all cursor-pointer border-0"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Sign Out</span>
+              </button>
             </div>
           </div>
 
-          {/* Core Dashboard Tab controls */}
-          <div className="flex overflow-x-auto pb-2 border-b border-border/40 mb-8 scrollbar-none gap-2">
+          {/* Bottom Level inside Header: Integrated Tab Navigation Links */}
+          <div className="flex items-center gap-1 sm:gap-2 overflow-x-auto scrollbar-none pb-2 pt-1 border-0">
             {[
-              { id: "projects", label: "Projects Directory", icon: FolderGit2 },
+              { id: "projects", label: "Projects", icon: FolderGit2 },
               { id: "skills", label: "Skills Stack", icon: Layers },
               { 
                 id: "inbox", 
-                label: "Inbox Messages", 
+                label: "Inbox", 
                 icon: Mail, 
                 badge: tabCounts.unreadMessages > 0 ? tabCounts.unreadMessages : undefined 
               },
-              { id: "profile", label: "Profile Bio & SEO", icon: Settings },
+              { id: "profile", label: "Profile & SEO", icon: Settings },
+              { id: "quotes", label: "Login Quotes", icon: Quote },
+              { id: "security", label: "Account Security", icon: KeyRound },
             ].map((tab) => {
               const TabIcon = tab.icon;
               const isSelected = activeTab === tab.id;
@@ -376,125 +500,152 @@ export default function AdminDashboardPage() {
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id as DashboardTab)}
-                  className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 border ${
+                  className={`relative inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 border-0 ${
                     isSelected
-                      ? "bg-primary border-primary text-primary-foreground shadow-lg shadow-primary/10"
-                      : "border-border/60 hover:border-primary/30 text-muted-foreground hover:text-foreground bg-secondary/10 hover:bg-secondary/30"
+                      ? "bg-secondary/80 text-foreground font-extrabold"
+                      : "text-muted-foreground hover:text-foreground hover:bg-secondary/40"
                   }`}
                 >
-                  <TabIcon className="h-4 w-4" />
+                  <TabIcon className={`h-4 w-4 ${isSelected ? "text-[#f15153]" : ""}`} />
                   {tab.label}
                   {tab.badge !== undefined && (
-                    <span className="rounded-full bg-rose-500 px-1.5 py-0.5 text-[9px] font-extrabold text-white animate-pulse">
+                    <span className="rounded-full bg-[#f15153] px-1.5 py-0.5 text-[9px] font-extrabold text-white animate-pulse">
                       {tab.badge}
                     </span>
+                  )}
+                  {isSelected && (
+                    <span className="absolute bottom-0 left-2 right-2 h-0.5 bg-[#f15153] rounded-full" />
                   )}
                 </button>
               );
             })}
           </div>
+        </div>
+      </header>
+
+      {/* Main Content Workspace */}
+      <main className="relative z-10 flex-grow py-8 md:py-10">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
 
           {loadingData ? (
-            /* Main loading state */
-            <div className="glass rounded-3xl border border-border/40 bg-zinc-950/10 p-12 text-center flex flex-col items-center">
-              <Loader2 className="h-8 w-8 animate-spin text-primary mb-3" />
+            /* Main Loading State */
+            <div className="rounded-3xl border-0 bg-secondary/20 p-12 text-center flex flex-col items-center shadow-xs">
+              <Loader2 className="h-8 w-8 animate-spin text-[#f15153] mb-3" />
               <p className="text-sm font-semibold text-muted-foreground">
-                Retrieving dataset from Supabase server...
+                Loading dashboard data...
               </p>
             </div>
           ) : (
-            /* Dynamic Content Renderer depending on Tab */
+            /* Dynamic Content Tab Renderer */
             <div className="space-y-6">
               
               {/* ========================================== */}
-              {/* TAB A: PROJECTS */}
+              {/* TAB 1: PROJECTS */}
               {/* ========================================== */}
               {activeTab === "projects" && (
-                <div className="glass rounded-3xl border border-border/40 bg-zinc-950/10 shadow-xl p-6">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-                    <h2 className="text-sm font-bold text-muted-foreground tracking-wider uppercase flex items-center gap-2">
-                      <FolderGit2 className="h-4.5 w-4.5 text-primary" />
-                      Projects Index ({projects.length})
-                    </h2>
+                <div className="space-y-6">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                      <h2 className="text-sm font-bold text-foreground tracking-wider uppercase flex items-center gap-2">
+                        <FolderGit2 className="h-4.5 w-4.5 text-[#f15153]" />
+                        Projects Index ({projects.length})
+                      </h2>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        Manage software engineering builds featured in your portfolio.
+                      </p>
+                    </div>
                     <button
                       onClick={() => {
                         setEditingProject(undefined);
                         setIsProjectFormOpen(true);
                       }}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary hover:bg-primary-hover px-4 py-2 text-xs font-bold text-white shadow shadow-primary/20 transition cursor-pointer"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#f15153] text-white hover:bg-[#d93d3f] px-4 py-2.5 text-xs font-extrabold shadow-sm transition cursor-pointer border-0"
                     >
                       <Plus className="h-4 w-4" />
-                      Add Project
+                      Add New Project
                     </button>
                   </div>
 
                   {projects.length === 0 ? (
-                    <div className="text-center py-16">
-                      <div className="h-12 w-12 rounded-xl bg-secondary border border-border flex items-center justify-center text-muted-foreground mb-3 mx-auto">
+                    <div className="text-center py-16 rounded-3xl border-0 bg-zinc-100 dark:bg-[#151320] shadow-sm">
+                      <div className="h-12 w-12 rounded-xl bg-secondary flex items-center justify-center text-muted-foreground mb-3 mx-auto">
                         <FolderGit2 className="h-5 w-5" />
                       </div>
                       <h3 className="text-sm font-bold text-foreground">No projects recorded</h3>
                       <p className="text-xs text-muted-foreground mt-1 max-w-[240px] leading-relaxed mx-auto">
-                        Inject your first developer masterpiece into the database.
+                        Add your first project build to display in your portfolio showcase.
                       </p>
                     </div>
                   ) : (
-                    <div className="grid gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                       {projects.map((project) => (
                         <div
                           key={project.id}
-                          className="glass flex flex-col sm:flex-row items-center gap-4 p-4 rounded-xl border border-border/40 bg-zinc-950/5 hover:border-primary/30 hover:bg-background transition-all duration-300"
+                          className="rounded-2xl border-0 bg-zinc-100 dark:bg-[#14121F] p-4 flex flex-col justify-between space-y-4 transition shadow-sm hover:shadow-md"
                         >
-                          <div className="relative h-16 w-24 shrink-0 rounded-lg overflow-hidden bg-zinc-900 border border-border/40">
-                            {project.image ? (
-                              <Image
-                                src={project.image}
-                                alt={project.title}
-                                fill
-                                className="object-cover"
-                                unoptimized={project.image.startsWith("blob:")}
-                              />
-                            ) : (
-                              <div className="flex h-full w-full items-center justify-center text-muted-foreground bg-secondary">
-                                <FolderGit2 className="h-5 w-5" />
-                              </div>
-                            )}
-                          </div>
-
-                          <div className="flex-grow text-center sm:text-left min-w-0">
-                            <div className="flex flex-col sm:flex-row sm:items-center gap-1.5">
-                              <h3 className="text-sm font-bold text-foreground truncate">{project.title}</h3>
-                              <a
-                                href={project.link}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-[10px] font-semibold text-muted-foreground hover:text-primary transition-colors justify-center sm:justify-start"
-                              >
-                                <span className="truncate max-w-[120px]">{project.link}</span>
-                                <ExternalLink className="h-2.5 w-2.5" />
-                              </a>
+                          <div className="space-y-3">
+                            <div className="relative h-40 w-full rounded-xl overflow-hidden bg-zinc-900 border-0">
+                              {project.image ? (
+                                <Image
+                                  src={project.image}
+                                  alt={project.title}
+                                  fill
+                                  sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                                  className="object-cover"
+                                  unoptimized={project.image.startsWith("blob:")}
+                                />
+                              ) : (
+                                <div className="flex h-full w-full items-center justify-center text-muted-foreground bg-secondary/40">
+                                  <FolderGit2 className="h-8 w-8 opacity-40" />
+                                </div>
+                              )}
                             </div>
-                            <p className="text-xs text-muted-foreground mt-1 line-clamp-2 leading-relaxed">
-                              {project.description}
-                            </p>
+
+                            <div>
+                              <h3 className="font-bold text-sm text-foreground line-clamp-1">
+                                {project.title}
+                              </h3>
+                              <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed mt-1">
+                                {project.description}
+                              </p>
+                            </div>
                           </div>
 
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            <button
-                              onClick={() => {
-                                setEditingProject(project);
-                                setIsProjectFormOpen(true);
-                              }}
-                              className="p-2 rounded-xl border border-border/60 hover:border-primary/45 text-muted-foreground hover:text-primary bg-secondary/20 hover:bg-primary/5 transition cursor-pointer"
-                            >
-                              <Edit2 className="h-3.5 w-3.5" />
-                            </button>
-                            <button
-                              onClick={() => setProjectToDelete(project)}
-                              className="p-2 rounded-xl border border-border/60 hover:border-rose-500/40 text-muted-foreground hover:text-rose-400 bg-secondary/20 hover:bg-rose-500/5 transition cursor-pointer"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
+                          <div className="flex items-center justify-between pt-3 border-0">
+                            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider truncate max-w-[150px]">
+                              {project.tech?.join(" • ") || "Full-Stack"}
+                            </span>
+
+                            <div className="flex items-center gap-1.5">
+                              {project.link && (
+                                <a
+                                  href={project.link}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="p-2 rounded-xl border-0 bg-zinc-200/60 dark:bg-zinc-800/60 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-muted-foreground hover:text-foreground transition cursor-pointer"
+                                  title="View Project"
+                                >
+                                  <ExternalLink className="h-3.5 w-3.5" />
+                                </a>
+                              )}
+                              <button
+                                onClick={() => {
+                                  setEditingProject(project);
+                                  setIsProjectFormOpen(true);
+                                }}
+                                className="p-2 rounded-xl border-0 bg-zinc-200/60 dark:bg-zinc-800/60 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-muted-foreground hover:text-foreground transition cursor-pointer"
+                                title="Edit Project"
+                              >
+                                <Edit2 className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                onClick={() => setProjectToDelete(project)}
+                                className="p-2 rounded-xl border-0 bg-zinc-200/60 dark:bg-zinc-800/60 hover:bg-rose-500/20 text-muted-foreground hover:text-rose-500 transition cursor-pointer"
+                                title="Delete Project"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
                           </div>
                         </div>
                       ))}
@@ -504,137 +655,115 @@ export default function AdminDashboardPage() {
               )}
 
               {/* ========================================== */}
-              {/* TAB B: TECH STACK / SKILLS */}
+              {/* TAB 2: SKILLS */}
               {/* ========================================== */}
               {activeTab === "skills" && (
-                <div className="glass rounded-3xl border border-border/40 bg-zinc-950/10 shadow-xl p-6">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-                    <h2 className="text-sm font-bold text-muted-foreground tracking-wider uppercase flex items-center gap-2">
-                      <Layers className="h-4.5 w-4.5 text-primary" />
-                      Skills & Technologies Directory ({skills.length})
-                    </h2>
+                <div className="space-y-6">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                      <h2 className="text-sm font-bold text-foreground tracking-wider uppercase flex items-center gap-2">
+                        <Layers className="h-4.5 w-4.5 text-[#f15153]" />
+                        Skills & Tech Stack ({skills.length})
+                      </h2>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        Manage language, framework, and tool technologies.
+                      </p>
+                    </div>
                     <button
                       onClick={() => setIsSkillFormOpen(true)}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary hover:bg-primary-hover px-4 py-2 text-xs font-bold text-white shadow shadow-primary/20 transition cursor-pointer"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#f15153] text-white hover:bg-[#d93d3f] px-4 py-2.5 text-xs font-extrabold shadow-sm transition cursor-pointer border-0"
                     >
                       <Plus className="h-4 w-4" />
-                      Add Skill
+                      Add Technology
                     </button>
                   </div>
 
                   {skills.length === 0 ? (
-                    <div className="text-center py-16">
-                      <div className="h-12 w-12 rounded-xl bg-secondary border border-border flex items-center justify-center text-muted-foreground mb-3 mx-auto">
-                        <Layers className="h-5 w-5" />
-                      </div>
-                      <h3 className="text-sm font-bold text-foreground">No technologies recorded</h3>
-                      <p className="text-xs text-muted-foreground mt-1 max-w-[240px] leading-relaxed mx-auto">
-                        Inject custom skills to list them dynamically in your Tech Stack section.
-                      </p>
+                    <div className="text-center py-16 rounded-3xl border-0 bg-zinc-100 dark:bg-[#151320] shadow-sm">
+                      <p className="text-xs text-muted-foreground">No skills added yet.</p>
                     </div>
                   ) : (
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                      {skills.map((skill) => {
-                        const IconComponent = (Icons as any)[skill.icon] || Icons.Code2;
-                        return (
-                          <div
-                            key={skill.id}
-                            className="glass flex items-center justify-between p-3.5 rounded-xl border border-border/40 bg-zinc-950/5 hover:border-primary/30 hover:bg-background transition-all duration-300"
-                          >
-                            <div className="flex items-center gap-3 min-w-0">
-                              <div className="h-9 w-9 rounded-lg bg-primary/10 border border-primary/20 text-primary flex items-center justify-center shrink-0">
-                                <IconComponent className="h-5 w-5" />
-                              </div>
-                              <div className="min-w-0">
-                                <h4 className="text-sm font-bold text-foreground truncate">{skill.name}</h4>
-                                <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider capitalize mt-0.5">
-                                  {skill.category}
-                                </p>
-                              </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+                      {skills.map((skill) => (
+                        <div
+                          key={skill.id}
+                          className="rounded-xl border-0 bg-zinc-100 dark:bg-[#14121F] p-3 flex items-center justify-between shadow-xs transition"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div className="w-8 h-8 rounded-lg bg-zinc-200/60 dark:bg-zinc-800/60 flex items-center justify-center text-foreground font-bold text-xs shrink-0">
+                              {skill.name.charAt(0)}
                             </div>
-
-                            <button
-                              onClick={() => handleSkillDelete(skill.id, skill.name)}
-                              className="p-1.5 rounded-lg border border-border/60 hover:border-rose-500/40 text-muted-foreground hover:text-rose-400 bg-secondary/10 hover:bg-rose-500/5 transition cursor-pointer"
-                              title="Delete skill"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
+                            <div className="min-w-0">
+                              <div className="text-xs font-bold text-foreground truncate">{skill.name}</div>
+                              <div className="text-[10px] text-muted-foreground capitalize truncate">{skill.category}</div>
+                            </div>
                           </div>
-                        );
-                      })}
+                          <button
+                            onClick={() => handleSkillDelete(skill.id, skill.name)}
+                            className="p-1.5 text-muted-foreground hover:text-rose-500 transition cursor-pointer shrink-0"
+                            title="Remove Skill"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      ))}
                     </div>
                   )}
                 </div>
               )}
 
               {/* ========================================== */}
-              {/* TAB C: INBOX MESSAGES */}
+              {/* TAB 3: INBOX */}
               {/* ========================================== */}
               {activeTab === "inbox" && (
-                <div className="glass rounded-3xl border border-border/40 bg-zinc-950/10 shadow-xl p-6">
-                  <div className="flex items-center justify-between mb-6">
-                    <h2 className="text-sm font-bold text-muted-foreground tracking-wider uppercase flex items-center gap-2">
-                      <Mail className="h-4.5 w-4.5 text-primary" />
-                      Client Inbox Submissions ({messages.length})
+                <div className="space-y-6">
+                  <div>
+                    <h2 className="text-sm font-bold text-foreground tracking-wider uppercase flex items-center gap-2">
+                      <Mail className="h-4.5 w-4.5 text-[#f15153]" />
+                      Incoming Messages ({messages.length})
                     </h2>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Contact form submissions from portfolio visitors.
+                    </p>
                   </div>
 
                   {messages.length === 0 ? (
-                    <div className="text-center py-16">
-                      <div className="h-12 w-12 rounded-xl bg-secondary border border-border flex items-center justify-center text-muted-foreground mb-3 mx-auto">
-                        <MailOpen className="h-5 w-5" />
-                      </div>
-                      <h3 className="text-sm font-bold text-foreground">Inbox is completely clean</h3>
-                      <p className="text-xs text-muted-foreground mt-1 max-w-[240px] leading-relaxed mx-auto">
-                        Contact form messages from your home page will appear here.
-                      </p>
+                    <div className="text-center py-16 rounded-3xl border-0 bg-zinc-100 dark:bg-[#151320] shadow-sm">
+                      <p className="text-xs text-muted-foreground">No incoming messages yet.</p>
                     </div>
                   ) : (
-                    <div className="space-y-3">
+                    <div className="space-y-2">
                       {messages.map((msg) => (
                         <div
                           key={msg.id}
                           onClick={() => handleMessageClick(msg)}
-                          className={`glass flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-xl border transition-all duration-300 cursor-pointer ${
-                            msg.is_read
-                              ? "border-border/40 bg-zinc-950/5 hover:border-primary/20 hover:bg-background"
-                              : "border-primary/40 bg-primary/5 hover:border-primary/60 hover:bg-primary/8 shadow-md"
+                          className={`rounded-xl border-0 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 cursor-pointer transition shadow-xs ${
+                            !msg.is_read
+                              ? "bg-[#f15153]/10 dark:bg-[#f15153]/15 font-semibold text-foreground"
+                              : "bg-zinc-100 dark:bg-[#14121F] text-muted-foreground"
                           }`}
                         >
-                          <div className="flex items-start gap-3 min-w-0 flex-1">
-                            <span className="shrink-0 mt-1">
-                              {msg.is_read ? (
-                                <MailOpen className="h-5 w-5 text-muted-foreground" />
-                              ) : (
-                                <Mail className="h-5 w-5 text-primary animate-pulse" />
-                              )}
-                            </span>
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-2">
-                                <span className="text-sm font-bold text-foreground truncate">{msg.name}</span>
-                                {!msg.is_read && (
-                                  <span className="rounded bg-primary/10 border border-primary/20 px-1.5 py-0.5 text-[8px] font-black text-primary uppercase">
-                                    New
-                                  </span>
-                                )}
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className={`w-2 h-2 rounded-full shrink-0 ${!msg.is_read ? "bg-[#f15153]" : "bg-transparent"}`} />
+                            <div className="min-w-0">
+                              <div className="text-xs font-bold text-foreground flex items-center gap-2">
+                                <span>{msg.name}</span>
+                                <span className="text-[11px] font-normal text-muted-foreground font-mono">({msg.email})</span>
                               </div>
-                              <p className="text-[10px] text-muted-foreground truncate">{msg.email}</p>
-                              <p className="text-xs text-muted-foreground/80 mt-1.5 line-clamp-1 leading-relaxed">
+                              <p className="text-xs text-muted-foreground truncate max-w-lg mt-0.5">
                                 {msg.message}
                               </p>
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
-                            <span className="text-[10px] text-muted-foreground font-semibold flex items-center gap-1">
-                              <Calendar className="h-3 w-3" />
-                              {msg.created_at ? new Date(msg.created_at).toLocaleDateString() : "Just now"}
+                          <div className="flex items-center gap-3 shrink-0 self-end sm:self-auto">
+                            <span className="text-[10px] text-muted-foreground font-mono">
+                              {msg.created_at ? new Date(msg.created_at).toLocaleDateString() : ""}
                             </span>
                             <button
                               onClick={(e) => handleMessageDelete(e, msg.id)}
-                              className="p-1.5 rounded-lg border border-border/60 hover:border-rose-500/40 text-muted-foreground hover:text-rose-400 bg-secondary/10 hover:bg-rose-500/5 transition cursor-pointer"
-                              title="Delete message"
+                              className="p-1 text-muted-foreground hover:text-rose-500 transition cursor-pointer"
+                              title="Delete Message"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -647,66 +776,66 @@ export default function AdminDashboardPage() {
               )}
 
               {/* ========================================== */}
-              {/* TAB D: PROFILE & SOCIAL SETTINGS */}
+              {/* TAB 4: PROFILE & SEO */}
               {/* ========================================== */}
               {activeTab === "profile" && (
-                <form onSubmit={handleProfileSave} className="glass rounded-3xl border border-border/40 bg-zinc-950/10 shadow-xl p-6 space-y-6">
-                  
-                  {/* Tab Title */}
-                  <div className="flex items-center justify-between pb-4 border-b border-border/40">
-                    <h2 className="text-sm font-bold text-muted-foreground tracking-wider uppercase flex items-center gap-2">
-                      <User className="h-4.5 w-4.5 text-primary" />
-                      About Profile & Settings Editor
-                    </h2>
+                <form onSubmit={handleProfileSave} className="rounded-3xl border-0 bg-zinc-100 dark:bg-[#14121F] p-6 sm:p-8 space-y-6 shadow-sm">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-0 pb-4">
+                    <div>
+                      <h2 className="text-sm font-bold text-foreground tracking-wider uppercase flex items-center gap-2">
+                        <Settings className="h-4.5 w-4.5 text-[#f15153]" />
+                        Profile Bio & Portfolio Details
+                      </h2>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        Configure public bio text, contact email, and metrics.
+                      </p>
+                    </div>
                     <button
                       type="submit"
                       disabled={savingProfile}
-                      className="flex items-center gap-1.5 bg-primary hover:bg-primary-hover text-white px-5 py-2.5 rounded-xl text-xs font-bold transition shadow shadow-primary/20 cursor-pointer disabled:opacity-50"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#f15153] text-white hover:bg-[#d93d3f] px-5 py-2.5 text-xs font-extrabold shadow-sm transition cursor-pointer disabled:opacity-50 border-0"
                     >
                       {savingProfile ? (
                         <>
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                          Saving Coordinates...
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          Saving...
                         </>
                       ) : (
                         <>
-                          <Sparkles className="h-3.5 w-3.5" />
-                          Save Bio Settings
+                          <Save className="h-4 w-4" />
+                          Save Profile
                         </>
                       )}
                     </button>
                   </div>
 
-                  <div className="grid gap-6 md:grid-cols-2">
-                    {/* Left Column: Coordinates */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {/* Primary Info */}
                     <div className="space-y-4">
-                      <h3 className="text-xs font-bold text-primary tracking-wider uppercase">Basic Coordinates</h3>
+                      <h3 className="text-xs font-bold text-[#f15153] tracking-wider uppercase">Identity Credentials</h3>
                       
-                      {/* Name */}
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase">Full Name</label>
+                        <label className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase">Full Display Name</label>
                         <input
                           type="text"
                           value={fullName}
                           onChange={(e) => setFullName(e.target.value)}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-secondary/10 text-xs text-foreground focus:outline-none focus:border-primary"
+                          className="w-full px-4 py-2.5 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600"
                           required
                         />
                       </div>
 
-                      {/* Title */}
                       <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase">Job Title</label>
+                        <label className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase">Hero Job Title / Subtitle</label>
                         <input
                           type="text"
                           value={jobTitle}
                           onChange={(e) => setJobTitle(e.target.value)}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-secondary/10 text-xs text-foreground focus:outline-none focus:border-primary"
+                          className="w-full px-4 py-2.5 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600"
                           required
                         />
                       </div>
 
-                      {/* Location & Availability */}
                       <div className="grid grid-cols-2 gap-3">
                         <div className="space-y-1">
                           <label className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase">Location</label>
@@ -714,7 +843,7 @@ export default function AdminDashboardPage() {
                             type="text"
                             value={location}
                             onChange={(e) => setLocation(e.target.value)}
-                            className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-secondary/10 text-xs text-foreground focus:outline-none focus:border-primary"
+                            className="w-full px-4 py-2.5 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600"
                             required
                           />
                         </div>
@@ -724,7 +853,7 @@ export default function AdminDashboardPage() {
                             type="text"
                             value={availability}
                             onChange={(e) => setAvailability(e.target.value)}
-                            className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-secondary/10 text-xs text-foreground focus:outline-none focus:border-primary"
+                            className="w-full px-4 py-2.5 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600"
                             required
                           />
                         </div>
@@ -737,7 +866,7 @@ export default function AdminDashboardPage() {
                           type="email"
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-secondary/10 text-xs text-foreground focus:outline-none focus:border-primary"
+                          className="w-full px-4 py-2.5 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600"
                           required
                         />
                       </div>
@@ -749,14 +878,14 @@ export default function AdminDashboardPage() {
                           value={resumeUrl}
                           onChange={(e) => setResumeUrl(e.target.value)}
                           placeholder="https://drive.google.com/cv-pdf-url"
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-secondary/10 text-xs text-foreground focus:outline-none focus:border-primary"
+                          className="w-full px-4 py-2.5 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600"
                         />
                       </div>
                     </div>
 
                     {/* Right Column: Socials & Metrics */}
                     <div className="space-y-4">
-                      <h3 className="text-xs font-bold text-primary tracking-wider uppercase">Socials & Metric Stats</h3>
+                      <h3 className="text-xs font-bold text-[#f15153] tracking-wider uppercase">Socials & Metric Stats</h3>
 
                       {/* Social handles */}
                       <div className="grid grid-cols-2 gap-3">
@@ -766,7 +895,7 @@ export default function AdminDashboardPage() {
                             type="url"
                             value={githubUrl}
                             onChange={(e) => setGithubUrl(e.target.value)}
-                            className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-secondary/10 text-xs text-foreground focus:outline-none focus:border-primary"
+                            className="w-full px-4 py-2.5 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600"
                             required
                           />
                         </div>
@@ -776,7 +905,7 @@ export default function AdminDashboardPage() {
                             type="url"
                             value={linkedinUrl}
                             onChange={(e) => setLinkedinUrl(e.target.value)}
-                            className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-secondary/10 text-xs text-foreground focus:outline-none focus:border-primary"
+                            className="w-full px-4 py-2.5 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600"
                             required
                           />
                         </div>
@@ -787,7 +916,7 @@ export default function AdminDashboardPage() {
                             value={instagramUrl}
                             onChange={(e) => setInstagramUrl(e.target.value)}
                             placeholder="https://instagram.com/username"
-                            className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-secondary/10 text-xs text-foreground focus:outline-none focus:border-primary"
+                            className="w-full px-4 py-2.5 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600"
                           />
                         </div>
                         <div className="space-y-1">
@@ -797,7 +926,7 @@ export default function AdminDashboardPage() {
                             value={twitterUrl}
                             onChange={(e) => setTwitterUrl(e.target.value)}
                             placeholder="https://twitter.com/username"
-                            className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-secondary/10 text-xs text-foreground focus:outline-none focus:border-primary"
+                            className="w-full px-4 py-2.5 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600"
                           />
                         </div>
                       </div>
@@ -809,7 +938,7 @@ export default function AdminDashboardPage() {
                           value={youtubeUrl}
                           onChange={(e) => setYoutubeUrl(e.target.value)}
                           placeholder="https://youtube.com/@channel"
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-secondary/10 text-xs text-foreground focus:outline-none focus:border-primary"
+                          className="w-full px-4 py-2.5 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600"
                         />
                       </div>
 
@@ -821,7 +950,7 @@ export default function AdminDashboardPage() {
                             type="text"
                             value={expYears}
                             onChange={(e) => setExpYears(e.target.value)}
-                            className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-secondary/10 text-xs text-foreground focus:outline-none focus:border-primary text-center"
+                            className="w-full px-4 py-2.5 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600 text-center"
                             required
                           />
                         </div>
@@ -831,7 +960,7 @@ export default function AdminDashboardPage() {
                             type="text"
                             value={completedProjects}
                             onChange={(e) => setCompletedProjects(e.target.value)}
-                            className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-secondary/10 text-xs text-foreground focus:outline-none focus:border-primary text-center"
+                            className="w-full px-4 py-2.5 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600 text-center"
                             required
                           />
                         </div>
@@ -841,7 +970,7 @@ export default function AdminDashboardPage() {
                             type="text"
                             value={websitesLaunched}
                             onChange={(e) => setWebsitesLaunched(e.target.value)}
-                            className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-secondary/10 text-xs text-foreground focus:outline-none focus:border-primary text-center"
+                            className="w-full px-4 py-2.5 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600 text-center"
                             required
                           />
                         </div>
@@ -854,7 +983,7 @@ export default function AdminDashboardPage() {
                           value={introBio}
                           onChange={(e) => setIntroBio(e.target.value)}
                           rows={2}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-secondary/10 text-xs text-foreground focus:outline-none focus:border-primary resize-none"
+                          className="w-full px-4 py-2.5 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600 resize-none"
                           required
                         />
                       </div>
@@ -862,8 +991,8 @@ export default function AdminDashboardPage() {
                   </div>
 
                   {/* Narrative Bio Editor Section */}
-                  <div className="space-y-3.5 pt-4 border-t border-border/30">
-                    <h3 className="text-xs font-bold text-primary tracking-wider uppercase">About Page Narrative Paragraphs</h3>
+                  <div className="space-y-3.5 pt-4 border-0">
+                    <h3 className="text-xs font-bold text-[#f15153] tracking-wider uppercase">About Page Narrative Paragraphs</h3>
                     
                     <div className="space-y-3">
                       {/* Bio 1 */}
@@ -873,7 +1002,7 @@ export default function AdminDashboardPage() {
                           value={bioP1}
                           onChange={(e) => setBioP1(e.target.value)}
                           rows={3}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-secondary/10 text-xs text-foreground focus:outline-none focus:border-primary resize-none"
+                          className="w-full px-4 py-2.5 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600 resize-none"
                           required
                         />
                       </div>
@@ -885,7 +1014,7 @@ export default function AdminDashboardPage() {
                           value={bioP2}
                           onChange={(e) => setBioP2(e.target.value)}
                           rows={3}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-secondary/10 text-xs text-foreground focus:outline-none focus:border-primary resize-none"
+                          className="w-full px-4 py-2.5 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600 resize-none"
                           required
                         />
                       </div>
@@ -897,11 +1026,161 @@ export default function AdminDashboardPage() {
                           value={bioP3}
                           onChange={(e) => setBioP3(e.target.value)}
                           rows={3}
-                          className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-secondary/10 text-xs text-foreground focus:outline-none focus:border-primary resize-none"
+                          className="w-full px-4 py-2.5 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600 resize-none"
                           required
                         />
                       </div>
                     </div>
+                  </div>
+                </form>
+              )}
+
+              {/* ========================================== */}
+              {/* TAB 5: LOGIN QUOTES MANAGER */}
+              {/* ========================================== */}
+              {activeTab === "quotes" && (
+                <div className="rounded-3xl border-0 bg-zinc-100 dark:bg-[#14121F] p-6 sm:p-8 space-y-6 shadow-sm">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-0 pb-4">
+                    <div>
+                      <h2 className="text-sm font-bold text-foreground tracking-wider uppercase flex items-center gap-2">
+                        <Quote className="h-4.5 w-4.5 text-[#f15153]" />
+                        Admin Login Quotes ({quotes.length})
+                      </h2>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        Configure quotes rotating on the left panel of the admin login page.
+                      </p>
+                    </div>
+                    <button
+                      onClick={handleOpenAddQuote}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#f15153] text-white hover:bg-[#d93d3f] px-4 py-2.5 text-xs font-extrabold shadow-sm transition cursor-pointer border-0"
+                    >
+                      <Plus className="h-4 w-4" />
+                      Add New Quote
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {quotes.map((q, idx) => (
+                      <div
+                        key={q.id || idx}
+                        className="rounded-2xl border-0 bg-zinc-200/50 dark:bg-zinc-900/50 p-5 flex flex-col justify-between space-y-4 transition"
+                      >
+                        <p className="text-xs italic text-foreground leading-relaxed">
+                          &ldquo;{q.text}&rdquo;
+                        </p>
+                        <div className="flex items-center justify-between pt-3 border-0">
+                          <div className="flex items-center gap-2.5">
+                            <div className="w-7 h-7 rounded-full bg-[#f15153] text-white font-bold text-[10px] flex items-center justify-center shadow-xs">
+                              {q.avatar || "NA"}
+                            </div>
+                            <div>
+                              <div className="text-xs font-bold text-foreground">{q.author}</div>
+                              <div className="text-[10px] text-muted-foreground">{q.role}</div>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              onClick={() => handleOpenEditQuote(q)}
+                              className="p-2 rounded-xl border-0 bg-zinc-200/60 dark:bg-zinc-800/60 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-muted-foreground hover:text-foreground transition cursor-pointer"
+                              title="Edit Quote"
+                            >
+                              <Edit2 className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteQuote(q.id)}
+                              className="p-2 rounded-xl border-0 bg-zinc-200/60 dark:bg-zinc-800/60 hover:bg-rose-500/20 text-muted-foreground hover:text-rose-500 transition cursor-pointer"
+                              title="Delete Quote"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* ========================================== */}
+              {/* TAB 6: SECURITY & CREDENTIALS */}
+              {/* ========================================== */}
+              {activeTab === "security" && (
+                <form onSubmit={handleSecuritySave} className="rounded-3xl border-0 bg-zinc-100 dark:bg-[#14121F] p-6 sm:p-8 space-y-6 shadow-sm">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-0 pb-4">
+                    <div>
+                      <h2 className="text-sm font-bold text-foreground tracking-wider uppercase flex items-center gap-2">
+                        <KeyRound className="h-4.5 w-4.5 text-[#f15153]" />
+                        Account & Credentials Settings
+                      </h2>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        Update administrator username and password for panel access.
+                      </p>
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={updatingSecurity}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#f15153] text-white hover:bg-[#d93d3f] px-5 py-2.5 text-xs font-extrabold shadow-sm transition cursor-pointer disabled:opacity-50 border-0"
+                    >
+                      {updatingSecurity ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          Saving...
+                        </>
+                      ) : (
+                        <>
+                          <Save className="h-4 w-4" />
+                          Save Credentials
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  <div className="max-w-xl space-y-4">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-bold text-foreground">
+                        Admin Username
+                      </label>
+                      <input
+                        type="text"
+                        value={adminUsername}
+                        onChange={(e) => setAdminUsername(e.target.value)}
+                        placeholder="admin"
+                        className="w-full px-4 py-3 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600 font-medium"
+                        required
+                      />
+                      <p className="text-[11px] text-muted-foreground">
+                        Used to sign in to the admin panel.
+                      </p>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-bold text-foreground">
+                        New Password (optional)
+                      </label>
+                      <input
+                        type="password"
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        placeholder="Leave blank to keep current password"
+                        className="w-full px-4 py-3 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600 font-medium"
+                      />
+                    </div>
+
+                    {newPassword && (
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-bold text-foreground">
+                          Confirm New Password
+                        </label>
+                        <input
+                          type="password"
+                          value={confirmPassword}
+                          onChange={(e) => setConfirmPassword(e.target.value)}
+                          placeholder="Re-enter new password"
+                          className="w-full px-4 py-3 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600 font-medium"
+                          required
+                        />
+                      </div>
+                    )}
                   </div>
                 </form>
               )}
@@ -912,23 +1191,21 @@ export default function AdminDashboardPage() {
         </div>
       </main>
 
-      {/* Workspace footer */}
-      <footer className="w-full border-t border-border/30 py-6 mt-10">
-        <div className="mx-auto max-w-6xl px-6 md:px-8 text-center text-xs text-muted-foreground leading-normal">
-          &copy; {new Date().getFullYear()} Nadhiv Adam Portfolio Admin Control Center. Developed with Next.js & Supabase.
+      {/* Workspace Footer - Borderless */}
+      <footer className="w-full border-0 py-8 mt-12">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 text-center text-xs text-muted-foreground">
+          &copy; {new Date().getFullYear()} Nadhiv Adam Portfolio Admin Control Panel. Developed with Next.js & Supabase.
         </div>
       </footer>
 
-      {/* ========================================== */}
       {/* DIALOG 1: CREATE / EDIT PROJECT */}
-      {/* ========================================== */}
       <Dialog
         isOpen={isProjectFormOpen}
         onClose={() => {
           setIsProjectFormOpen(false);
           setEditingProject(undefined);
         }}
-        title={editingProject ? "Configure Project Settings" : "Deploy New Project Record"}
+        title={editingProject ? "Edit Project Details" : "Add New Project"}
       >
         <ProjectForm
           project={editingProject}
@@ -940,45 +1217,39 @@ export default function AdminDashboardPage() {
         />
       </Dialog>
 
-      {/* ========================================== */}
       {/* DIALOG 2: CONFIRM PROJECT DELETE */}
-      {/* ========================================== */}
       <Dialog
         isOpen={!!projectToDelete}
         onClose={() => setProjectToDelete(null)}
-        title="Confirm Irreversible Deletion"
+        title="Confirm Delete Project"
       >
         <div className="text-left space-y-4">
-          <div className="flex items-start gap-3.5 p-3.5 rounded-2xl border border-rose-500/20 bg-rose-500/5 text-rose-300">
+          <div className="flex items-start gap-3.5 p-3.5 rounded-2xl border-0 bg-rose-500/10 text-rose-300">
             <span className="shrink-0 mt-0.5">
-              <AlertTriangle className="h-5 w-5 text-rose-400 animate-pulse" />
+              <AlertTriangle className="h-5 w-5 text-rose-500 animate-pulse" />
             </span>
-            <div className="text-xs font-semibold leading-relaxed">
-              <strong>Warning:</strong> You are about to permanently purge the project <strong>&quot;{projectToDelete?.title}&quot;</strong> and its storage relations. This action is absolute and cannot be undone.
+            <div className="text-xs font-semibold leading-relaxed text-foreground">
+              Are you sure you want to delete <strong>&quot;{projectToDelete?.title}&quot;</strong>? This action cannot be undone.
             </div>
           </div>
 
-          <p className="text-sm text-muted-foreground leading-relaxed">
-            Are you completely sure you want to proceed with deleting this record?
-          </p>
-
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-border/30">
+          <div className="flex items-center justify-end gap-3 pt-4 border-0">
             <button
               onClick={() => setProjectToDelete(null)}
               disabled={isDeletingProject}
-              className="px-4 py-2.5 rounded-xl border border-border text-foreground hover:bg-secondary text-sm font-semibold transition cursor-pointer disabled:opacity-50"
+              className="px-4 py-2 rounded-xl border-0 bg-zinc-200/60 dark:bg-zinc-800/60 text-foreground hover:bg-secondary text-xs font-semibold transition cursor-pointer disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               onClick={handleProjectDelete}
               disabled={isDeletingProject}
-              className="flex items-center gap-1.5 bg-rose-500 text-white hover:bg-rose-600 hover:shadow-lg hover:shadow-rose-500/20 px-5 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer disabled:opacity-50"
+              className="flex items-center gap-1.5 bg-rose-500 text-white hover:bg-rose-600 px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer disabled:opacity-50 border-0"
             >
               {isDeletingProject ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Purging Record...
+                  Deleting...
                 </>
               ) : (
                 <>
@@ -991,13 +1262,11 @@ export default function AdminDashboardPage() {
         </div>
       </Dialog>
 
-      {/* ========================================== */}
-      {/* DIALOG 3: ADD NEW PORTFOLIO SKILL */}
-      {/* ========================================== */}
+      {/* DIALOG 3: ADD NEW SKILL */}
       <Dialog
         isOpen={isSkillFormOpen}
         onClose={() => setIsSkillFormOpen(false)}
-        title="Deploy New Technology Skill"
+        title="Add New Technology Skill"
       >
         <SkillForm
           onSuccess={handleSkillSuccess}
@@ -1005,17 +1274,15 @@ export default function AdminDashboardPage() {
         />
       </Dialog>
 
-      {/* ========================================== */}
       {/* DIALOG 4: VIEW MESSAGE DETAILS */}
-      {/* ========================================== */}
       <Dialog
         isOpen={!!viewingMessage}
         onClose={() => setViewingMessage(null)}
-        title="Form Message Submission Details"
+        title="Message Details"
       >
         {viewingMessage && (
           <div className="text-left space-y-4">
-            <div className="flex flex-col sm:flex-row justify-between border-b border-border/40 pb-3 gap-2">
+            <div className="flex flex-col sm:flex-row justify-between border-0 pb-3 gap-2">
               <div>
                 <h4 className="text-sm font-bold text-foreground">{viewingMessage.name}</h4>
                 <a
@@ -1025,39 +1292,113 @@ export default function AdminDashboardPage() {
                   {viewingMessage.email}
                 </a>
               </div>
-              <span className="text-[10px] text-muted-foreground font-semibold flex items-center gap-1 self-start sm:self-center">
+              <span className="text-[10px] text-muted-foreground font-semibold flex items-center gap-1">
                 <Calendar className="h-3.5 w-3.5" />
-                {viewingMessage.created_at ? new Date(viewingMessage.created_at).toLocaleString() : "Just now"}
+                {viewingMessage.created_at ? new Date(viewingMessage.created_at).toLocaleString() : ""}
               </span>
             </div>
 
             <div className="space-y-1">
-              <label className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase">Message Body</label>
-              <div className="rounded-xl border border-border/60 bg-secondary/15 p-4 text-sm text-foreground leading-relaxed whitespace-pre-wrap">
+              <label className="text-[10px] font-bold text-muted-foreground uppercase">Message</label>
+              <div className="rounded-xl border-0 bg-secondary/15 p-4 text-xs text-foreground leading-relaxed whitespace-pre-wrap">
                 {viewingMessage.message}
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-4 border-t border-border/30">
+            <div className="flex items-center justify-end gap-3 pt-4 border-0">
               <button
                 onClick={() => setViewingMessage(null)}
-                className="px-4 py-2.5 rounded-xl border border-border text-foreground hover:bg-secondary text-sm font-semibold transition cursor-pointer"
+                className="px-4 py-2 rounded-xl border-0 bg-zinc-200/60 dark:bg-zinc-800/60 text-foreground hover:bg-secondary text-xs font-semibold transition cursor-pointer"
               >
-                Close details
+                Close
               </button>
               <button
                 onClick={async (e) => {
                   await handleMessageDelete(e, viewingMessage.id);
                   setViewingMessage(null);
                 }}
-                className="flex items-center gap-1.5 bg-rose-500 text-white hover:bg-rose-600 hover:shadow-lg hover:shadow-rose-500/20 px-5 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer"
+                className="flex items-center gap-1.5 bg-rose-500 text-white hover:bg-rose-600 px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer border-0"
               >
                 <Trash2 className="h-4 w-4" />
-                Purge Message
+                Delete Message
               </button>
             </div>
           </div>
         )}
+      </Dialog>
+
+      {/* DIALOG 5: ADD / EDIT LOGIN QUOTE */}
+      <Dialog
+        isOpen={isQuoteFormOpen}
+        onClose={() => setIsQuoteFormOpen(false)}
+        title={editingQuote ? "Edit Login Quote" : "Add New Login Quote"}
+      >
+        <form onSubmit={handleSaveQuote} className="space-y-4 text-left">
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-foreground">Quote Text</label>
+            <textarea
+              value={quoteText}
+              onChange={(e) => setQuoteText(e.target.value)}
+              rows={3}
+              placeholder="Building high-performance applications..."
+              className="w-full px-3.5 py-2.5 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600 resize-none"
+              required
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-foreground">Author Name</label>
+              <input
+                type="text"
+                value={quoteAuthor}
+                onChange={(e) => setQuoteAuthor(e.target.value)}
+                placeholder="Nadhiv Adam"
+                className="w-full px-3.5 py-2 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600"
+                required
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-foreground">Author Role / Title</label>
+              <input
+                type="text"
+                value={quoteRole}
+                onChange={(e) => setQuoteRole(e.target.value)}
+                placeholder="Full-Stack Software Engineer"
+                className="w-full px-3.5 py-2 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-foreground">Avatar Initials</label>
+            <input
+              type="text"
+              value={quoteAvatar}
+              onChange={(e) => setQuoteAvatar(e.target.value)}
+              placeholder="NA"
+              maxLength={3}
+              className="w-24 px-3.5 py-2 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600 uppercase font-bold text-center"
+            />
+          </div>
+
+          <div className="flex items-center justify-end gap-3 pt-4 border-0">
+            <button
+              type="button"
+              onClick={() => setIsQuoteFormOpen(false)}
+              className="px-4 py-2 rounded-xl border-0 bg-zinc-200/60 dark:bg-zinc-800/60 text-foreground hover:bg-secondary text-xs font-semibold transition cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="px-5 py-2 rounded-xl bg-[#f15153] text-white font-bold hover:bg-[#d93d3f] text-xs transition cursor-pointer border-0"
+            >
+              Save Quote
+            </button>
+          </div>
+        </form>
       </Dialog>
 
     </div>

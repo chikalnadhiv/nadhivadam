@@ -10,6 +10,7 @@ export interface MockUser {
   email: string;
   user_metadata: {
     full_name?: string;
+    username?: string;
   };
 }
 
@@ -42,12 +43,14 @@ export function useAuth() {
     // 2. Fallback: Mock Auth via localStorage when Supabase is not configured
     const checkLocalAuth = () => {
       const isAuth = localStorage.getItem("nadhiv_portfolio_auth") === "true";
+      const storedUsername = localStorage.getItem("nadhiv_admin_username") || "admin";
       if (isAuth) {
         setUser({
           id: "local-admin-uuid",
-          email: "admin@nadhiv.dev",
+          email: `${storedUsername}@nadhiv.dev`,
           user_metadata: {
             full_name: "Local Portfolio Administrator",
+            username: storedUsername,
           },
         });
       } else {
@@ -65,29 +68,66 @@ export function useAuth() {
     };
   }, []);
 
-  const signInWithEmail = async (email: string, password: string) => {
+  const signIn = async (usernameInput: string, passwordInput: string) => {
     setLoading(true);
     try {
       if (!supabase) {
         // Mock local sign-in
-        await new Promise((resolve) => setTimeout(resolve, 800)); // simulates network delay
-        if (email === "admin@nadhiv.dev" && password === "password") {
+        await new Promise((resolve) => setTimeout(resolve, 600)); // simulates network delay
+        const validUsername = localStorage.getItem("nadhiv_admin_username") || "admin";
+        const validPassword = localStorage.getItem("nadhiv_admin_password") || "password";
+
+        const isUserMatch =
+          usernameInput.trim().toLowerCase() === validUsername.trim().toLowerCase() ||
+          usernameInput.trim().toLowerCase() === "admin@nadhiv.dev";
+
+        if (isUserMatch && passwordInput === validPassword) {
           localStorage.setItem("nadhiv_portfolio_auth", "true");
           window.dispatchEvent(new Event("local-auth-change"));
           return { error: null };
         } else {
-          return { error: { message: "Invalid email or password. Use email: 'admin@nadhiv.dev' and password: 'password' to test locally." } };
+          return {
+            error: {
+              message: `Invalid username or password. Default username is '${validUsername}' and password is '${validPassword}'.`,
+            },
+          };
         }
       }
 
-      // Live Supabase sign-in
+      // Live Supabase sign-in (supports email or email mapped from username)
+      const email = usernameInput.includes("@")
+        ? usernameInput
+        : `${usernameInput}@nadhiv.dev`;
       const { data, error } = await supabase.auth.signInWithPassword({
         email,
-        password,
+        password: passwordInput,
       });
       return { data, error };
     } finally {
       setLoading(false);
+    }
+  };
+
+  const updateCredentials = async (newUsername: string, newPassword?: string) => {
+    try {
+      if (newUsername) {
+        localStorage.setItem("nadhiv_admin_username", newUsername.trim());
+      }
+      if (newPassword) {
+        localStorage.setItem("nadhiv_admin_password", newPassword);
+      }
+
+      if (supabase && newPassword) {
+        const { error } = await supabase.auth.updateUser({
+          password: newPassword,
+        });
+        if (error) return { error };
+      }
+
+      window.dispatchEvent(new Event("local-auth-change"));
+      return { error: null };
+    } catch (err: any) {
+      return { error: err };
     }
   };
 
@@ -111,8 +151,10 @@ export function useAuth() {
   return {
     user,
     loading,
-    signIn: signInWithEmail,
+    signIn,
     signOut,
+    updateCredentials,
     isMocked: !supabase,
   };
 }
+
