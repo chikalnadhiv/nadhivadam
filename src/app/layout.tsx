@@ -73,6 +73,11 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col bg-background text-foreground selection:bg-primary/20 selection:text-primary">
+        <script
+          dangerouslySetInnerHTML={{
+            __html: "window.__name=window.__name||function(t){return t};",
+          }}
+        />
         <Providers>
           {children}
         </Providers>

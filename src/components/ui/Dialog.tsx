@@ -42,7 +42,7 @@ export function Dialog({ isOpen, onClose, title, children }: DialogProps) {
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
           {/* Backdrop Blur */}
           <motion.div
             initial={{ opacity: 0 }}
@@ -58,7 +58,7 @@ export function Dialog({ isOpen, onClose, title, children }: DialogProps) {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 10 }}
             transition={{ duration: 0.2, ease: "easeOut" }}
-            className="relative z-10 w-full max-w-lg rounded-2xl border-0 bg-zinc-100 dark:bg-zinc-900 p-6 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col"
+            className="relative z-10 w-full max-w-lg rounded-2xl border-0 bg-zinc-100 dark:bg-zinc-900 p-5 sm:p-6 shadow-2xl overflow-hidden max-h-[calc(100svh-2rem)] sm:max-h-[calc(100svh-3rem)] flex flex-col"
           >
             {/* Header */}
             <div className="flex items-center justify-between pb-3 border-0 relative z-10 shrink-0">
@@ -74,8 +74,8 @@ export function Dialog({ isOpen, onClose, title, children }: DialogProps) {
               </button>
             </div>
 
-            {/* Scrollable Content */}
-            <div className="flex-1 overflow-y-auto pt-2 relative z-10 pr-1">
+            {/* Scrollable Content (extra horizontal padding prevents focus ring clipping) */}
+            <div className="flex-1 min-h-0 overflow-y-auto pt-1 pb-1 px-1 -mx-1 relative z-10">
               {children}
             </div>
           </motion.div>

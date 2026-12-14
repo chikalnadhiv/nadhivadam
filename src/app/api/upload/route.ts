@@ -9,7 +9,7 @@ export async function POST(req: NextRequest) {
   const { errorResponse } = await requireAdminSession();
   if (errorResponse) return errorResponse;
 
-  if (!isR2Configured) {
+  if (!isR2Configured()) {
     return NextResponse.json(
       {
         error:
