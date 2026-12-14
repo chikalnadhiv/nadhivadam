@@ -20,31 +20,43 @@ export default async function Home() {
     getSkills(),
   ]);
 
-  // JSON-LD Schema untuk Person
+  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "https://nadhivadam.my.id";
+
+  // JSON-LD Schema untuk WebSite (menentukan Site Name di hasil pencarian Google) & Person
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "Person",
-    name: profile.full_name,
-    jobTitle: profile.title,
-    url: process.env.NEXT_PUBLIC_BASE_URL || "https://nadhivadam.com",
-    image: "/profile-image.jpg",
-    sameAs: [
-      profile.linkedin_url,
-      profile.github_url,
-      "https://twitter.com/nadhivadam",
-    ],
-    address: {
-      "@type": "PostalAddress",
-      addressLocality: profile.location || "Sukabumi",
-      addressCountry: "Indonesia",
-    },
-    knowsAbout: [
-      "Frontend Development",
-      "React",
-      "Next.js",
-      "TypeScript",
-      "Tailwind CSS",
-      "UI/UX Design",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        name: "Nadhiv Adam",
+        alternateName: "nadhivadam.my.id",
+        url: baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`,
+      },
+      {
+        "@type": "Person",
+        name: profile.full_name,
+        jobTitle: profile.title,
+        url: baseUrl,
+        image: "/profile-image.jpg",
+        sameAs: [
+          profile.linkedin_url,
+          profile.github_url,
+          "https://twitter.com/nadhivadam",
+        ],
+        address: {
+          "@type": "PostalAddress",
+          addressLocality: profile.location || "Sukabumi",
+          addressCountry: "Indonesia",
+        },
+        knowsAbout: [
+          "Frontend Development",
+          "React",
+          "Next.js",
+          "TypeScript",
+          "Tailwind CSS",
+          "UI/UX Design",
+        ],
+      },
     ],
   };
 

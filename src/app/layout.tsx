@@ -27,7 +27,7 @@ export const metadata: Metadata = {
     type: "website",
     locale: "id_ID",
     url: process.env.NEXT_PUBLIC_BASE_URL || "https://nadhivadam.my.id",
-    siteName: "Nadhiv Adam Portfolio",
+    siteName: "Nadhiv Adam",
     images: [
       {
         url: "/ndhvlogo.png",
