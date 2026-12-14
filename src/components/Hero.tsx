@@ -64,7 +64,7 @@ const imageRevealVariants: Variants = {
   },
 };
 
-function TaglineScroll({ className = "" }: { className?: string }) {
+function TaglineScroll({ tagline, className = "" }: { tagline: string; className?: string }) {
   return (
     <motion.div variants={itemVariants} className={`flex items-end gap-3 sm:gap-4 md:gap-5 shrink-0 ${className}`}>
       <motion.a
@@ -91,7 +91,7 @@ function TaglineScroll({ className = "" }: { className?: string }) {
       </motion.a>
 
       <div className="text-xs font-black tracking-wider uppercase leading-snug max-w-[210px] sm:max-w-[240px] text-[#0A0A0A] dark:text-[#ECECEC]">
-        I SUPPORT DESIGNERS AND AGENCIES WITH CREATIVE DEVELOPMENT
+        {tagline}
       </div>
     </motion.div>
   );
@@ -117,6 +117,11 @@ export default function Hero({ profile }: HeroProps) {
   // Process full name into uppercase parts for line-by-line display
   const fullName = (profile.full_name || "NADHIV ADAM").toUpperCase();
   const nameParts = fullName.split(" ");
+  const heroTagline =
+    profile.hero_tagline?.trim() ||
+    "I SUPPORT DESIGNERS AND AGENCIES WITH CREATIVE DEVELOPMENT";
+  const heroImage =
+    profile.hero_image?.trim() || "/nadhiv-suit-original.webp";
 
   const sectionRef = React.useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({
@@ -159,7 +164,7 @@ export default function Hero({ profile }: HeroProps) {
               className="mx-auto relative w-[72%] sm:w-[65%] md:w-[55%] aspect-[1.25/1] sm:aspect-[1.3/1] max-h-[35svh] overflow-hidden bg-neutral-900 shadow-2xl group shrink-0 my-8 sm:my-6"
             >
               <Image
-                src="/nadhiv-suit-original.webp"
+                src={heroImage}
                 alt={profile.full_name || "Nadhiv Adam"}
                 fill
                 className="object-cover object-[center_20%] grayscale contrast-[1.1] brightness-95 group-hover:grayscale-0 group-hover:scale-105 transition-all duration-700 ease-out"
@@ -174,7 +179,7 @@ export default function Hero({ profile }: HeroProps) {
           </div>
 
           {/* Tagline — stays pinned at the bottom */}
-          <TaglineScroll className="pt-2" />
+          <TaglineScroll tagline={heroTagline} className="pt-2" />
         </div>
 
         {/* === DESKTOP LAYOUT (>= 1024px, including iPad Pro) === */}
@@ -196,7 +201,7 @@ export default function Hero({ profile }: HeroProps) {
             className="relative w-auto h-full max-h-[38vh] xl:max-h-[44vh] aspect-[1.25/1] overflow-hidden bg-neutral-900 shadow-2xl group will-change-transform"
           >
             <Image
-              src="/nadhiv-suit-original.webp"
+              src={heroImage}
               alt={profile.full_name || "Nadhiv Adam"}
               fill
               className="object-cover object-[center_20%] grayscale contrast-[1.1] brightness-95 group-hover:grayscale-0 group-hover:scale-105 transition-all duration-700 ease-out"
@@ -210,7 +215,7 @@ export default function Hero({ profile }: HeroProps) {
         {/* Desktop Bottom: Tagline on Left + Name on Right */}
         <div className="hidden lg:flex flex-row items-end justify-between w-full gap-8 pb-1 shrink-0">
           {/* Bottom Left: Arrow + Tagline */}
-          <TaglineScroll />
+          <TaglineScroll tagline={heroTagline} />
 
           {/* Bottom Right Name */}
           <motion.div style={{ x: nameX }} className="will-change-transform">

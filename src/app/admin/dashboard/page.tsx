@@ -7,10 +7,16 @@ import {
   getProjects, deleteProject, Project,
   getSkills, deleteSkill, Skill,
   getMessages, markMessageRead, deleteMessage, Message,
-  getProfile, updateProfile, Profile
+  getProfile, updateProfile, Profile,
+  uploadProjectImage
 } from "@/lib/api";
 import { useToast } from "@/components/ui/Toast";
 import { Dialog } from "@/components/ui/Dialog";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardFooter } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { ProjectForm } from "@/components/ProjectForm";
 import { SkillForm } from "@/components/SkillForm";
 import { 
@@ -20,21 +26,19 @@ import {
   Edit2, 
   Trash2, 
   LogOut, 
-  Eye, 
-  Database, 
-  Layers, 
   AlertTriangle,
   Loader2,
-  Mail,
-  Settings,
   Calendar,
-  Sparkles,
-  Quote,
-  KeyRound,
   Save,
-  Sun,
   SunMedium,
   Moon,
+  Search,
+  Eye,
+  EyeOff,
+  Inbox,
+  Code2,
+  ImagePlus,
+  RotateCcw,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -72,7 +76,13 @@ export default function AdminDashboardPage() {
   const [adminUsername, setAdminUsername] = React.useState("");
   const [newPassword, setNewPassword] = React.useState("");
   const [confirmPassword, setConfirmPassword] = React.useState("");
+  const [showNewPassword, setShowNewPassword] = React.useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = React.useState(false);
   const [updatingSecurity, setUpdatingSecurity] = React.useState(false);
+
+  // --- UI Filter States ---
+  const [projectSearch, setProjectSearch] = React.useState("");
+  const [inboxFilter, setInboxFilter] = React.useState<"all" | "unread">("all");
 
   // --- Loading States ---
   const [loadingData, setLoadingData] = React.useState(true);
@@ -106,6 +116,10 @@ export default function AdminDashboardPage() {
   const [instagramUrl, setInstagramUrl] = React.useState("");
   const [twitterUrl, setTwitterUrl] = React.useState("");
   const [youtubeUrl, setYoutubeUrl] = React.useState("");
+  const [heroTagline, setHeroTagline] = React.useState("");
+  const [heroImage, setHeroImage] = React.useState("");
+  const [uploadingHeroImage, setUploadingHeroImage] = React.useState(false);
+  const heroFileInputRef = React.useRef<HTMLInputElement>(null);
   const [savingProfile, setSavingProfile] = React.useState(false);
 
   React.useEffect(() => {
@@ -158,6 +172,8 @@ export default function AdminDashboardPage() {
         setInstagramUrl(fetchedProfile.instagram_url || "");
         setTwitterUrl(fetchedProfile.twitter_url || "");
         setYoutubeUrl(fetchedProfile.youtube_url || "");
+        setHeroTagline(fetchedProfile.hero_tagline || "");
+        setHeroImage(fetchedProfile.hero_image || "/nadhiv-suit-original.webp");
       }
     } catch (err: any) {
       toast.error("Error loading dashboard resources: " + (err.message || err));
@@ -280,6 +296,8 @@ export default function AdminDashboardPage() {
         instagram_url: instagramUrl.trim(),
         twitter_url: twitterUrl.trim(),
         youtube_url: youtubeUrl.trim(),
+        hero_tagline: heroTagline.trim(),
+        hero_image: heroImage.trim() || "/nadhiv-suit-original.webp",
       };
 
       const result = await updateProfile(payload);
@@ -289,6 +307,30 @@ export default function AdminDashboardPage() {
       toast.error(err.message || "Failed to update profile settings.");
     } finally {
       setSavingProfile(false);
+    }
+  };
+
+  const handleHeroImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please select a valid image file.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Hero photo must be under 5MB.");
+      return;
+    }
+    setUploadingHeroImage(true);
+    try {
+      const publicUrl = await uploadProjectImage(file);
+      setHeroImage(publicUrl);
+      toast.success("Hero photo uploaded! Click Save changes to publish.");
+    } catch (err: any) {
+      toast.error(`Failed to upload hero photo: ${err.message || err}`);
+    } finally {
+      setUploadingHeroImage(false);
+      e.target.value = "";
     }
   };
 
@@ -397,12 +439,30 @@ export default function AdminDashboardPage() {
     return { unreadMessages };
   }, [messages]);
 
+  const filteredProjects = React.useMemo(() => {
+    const q = projectSearch.trim().toLowerCase();
+    if (!q) return projects;
+    return projects.filter(
+      (p) =>
+        p.title.toLowerCase().includes(q) ||
+        p.description.toLowerCase().includes(q) ||
+        p.tech?.some((t) => t.toLowerCase().includes(q))
+    );
+  }, [projects, projectSearch]);
+
+  const filteredMessages = React.useMemo(() => {
+    if (inboxFilter === "unread") {
+      return messages.filter((m) => !m.is_read);
+    }
+    return messages;
+  }, [messages, inboxFilter]);
+
   if (authLoading || !user) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-black text-white">
+      <div className="min-h-screen flex items-center justify-center bg-background text-foreground">
         <div className="flex flex-col items-center gap-3">
           <Loader2 className="h-8 w-8 animate-spin text-[#f15153]" />
-          <p className="text-zinc-400 text-xs font-medium tracking-wide">
+          <p className="text-muted-foreground text-xs font-medium tracking-wide">
             Verifying Admin Session...
           </p>
         </div>
@@ -410,181 +470,181 @@ export default function AdminDashboardPage() {
     );
   }
 
+  const labelClass =
+    "block text-[11px] font-semibold text-muted-foreground tracking-wide uppercase";
+
   return (
     <div className="relative min-h-screen flex flex-col bg-background text-foreground transition-colors duration-200 font-sans">
-      {/* Single Unified Clean Borderless Header Navbar */}
-      <header className="sticky top-0 z-40 w-full bg-background/90 backdrop-blur-xl border-0 shadow-xs transition-colors">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          {/* Top Level: Brand, Database Status & Right User Toolbar */}
-          <div className="h-16 flex items-center justify-between">
-            {/* Left: Brand logo & connection status */}
-            <div className="flex items-center gap-3">
+      {/* Minimalist Top Bar */}
+      <header className="sticky top-0 z-40 w-full bg-background/85 backdrop-blur-md border-0">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="h-14 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-2.5 min-w-0">
               <Link
                 href="/"
-                className="text-xl md:text-2xl font-bold italic tracking-tight text-foreground hover:opacity-80 transition-opacity select-none flex items-center gap-2"
+                className="text-lg font-bold italic tracking-tight text-foreground hover:opacity-80 transition-opacity select-none"
                 style={{ fontFamily: "'Georgia', 'Times New Roman', serif" }}
               >
                 Nadhiv.
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold not-italic font-sans uppercase bg-[#f15153] text-white tracking-wider shadow-xs">
-                  Admin
-                </span>
               </Link>
-
-              <span className={`hidden sm:inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold transition-colors ${
-                isMocked 
-                  ? "bg-amber-500/10 text-amber-600 dark:text-amber-400" 
-                  : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-              }`}>
-                <span className={`w-1.5 h-1.5 rounded-full ${isMocked ? "bg-amber-500" : "bg-emerald-500 animate-pulse"}`} />
-                {isMocked ? "Auth Offline" : "Neon Live"}
+              <span className="text-muted-foreground/40 text-sm select-none">/</span>
+              <span className="text-xs font-medium text-muted-foreground">
+                Admin
               </span>
+              {isMocked && (
+                <Badge variant="warning" className="ml-1 text-[10px]">
+                  Offline Mode
+                </Badge>
+              )}
             </div>
 
-            {/* Right: Actions toolbar */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <Link
                 href="/"
-                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-secondary/70 transition-all"
+                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors"
               >
-                <Eye className="h-4 w-4" />
-                View Site
+                <span>View site</span>
+                <ExternalLink className="h-3 w-3" />
               </Link>
 
               {mounted && (
-                <button
+                <Button
+                  variant="ghost"
+                  size="icon"
                   onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-                  className="p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary/70 transition-all cursor-pointer border-0"
+                  className="h-8 w-8 rounded-lg"
                   aria-label="Toggle Theme"
                 >
                   {theme === "dark" ? (
-                    <SunMedium className="h-4 w-4 text-zinc-100" />
+                    <SunMedium className="h-4 w-4" />
                   ) : (
-                    <Moon className="h-4 w-4 text-zinc-600" />
+                    <Moon className="h-4 w-4" />
                   )}
-                </button>
+                </Button>
               )}
 
-              <div className="hidden md:flex flex-col text-right px-2 pr-3">
-                <span className="text-xs font-bold text-foreground truncate max-w-[140px]">{user.email}</span>
-                <span className="text-[10px] text-muted-foreground">Portfolio Owner</span>
-              </div>
+              <span className="hidden md:inline-block text-xs text-muted-foreground px-2">
+                {user.email}
+              </span>
 
-              <button
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={handleSignOut}
-                className="flex items-center gap-1.5 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-500/15 bg-rose-500/10 px-3.5 py-1.5 rounded-xl transition-all cursor-pointer border-0"
+                className="h-8 px-2.5 rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground"
               >
                 <LogOut className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Sign Out</span>
-              </button>
+                <span className="hidden sm:inline">Sign out</span>
+              </Button>
             </div>
           </div>
 
-          {/* Bottom Level inside Header: Integrated Tab Navigation Links */}
-          <div className="flex items-center gap-1 sm:gap-2 overflow-x-auto scrollbar-none pb-2 pt-1 border-0">
+          {/* Clean Tab Navigation */}
+          <nav className="flex items-center gap-1 overflow-x-auto scrollbar-none pb-2">
             {[
-              { id: "projects", label: "Projects", icon: FolderGit2 },
-              { id: "skills", label: "Skills Stack", icon: Layers },
-              { 
-                id: "inbox", 
-                label: "Inbox", 
-                icon: Mail, 
-                badge: tabCounts.unreadMessages > 0 ? tabCounts.unreadMessages : undefined 
-              },
-              { id: "profile", label: "Profile & SEO", icon: Settings },
-              { id: "quotes", label: "Login Quotes", icon: Quote },
-              { id: "security", label: "Account Security", icon: KeyRound },
+              { id: "projects", label: "Projects", count: projects.length },
+              { id: "skills", label: "Skills", count: skills.length },
+              { id: "inbox", label: "Inbox", count: tabCounts.unreadMessages > 0 ? tabCounts.unreadMessages : undefined, highlight: tabCounts.unreadMessages > 0 },
+              { id: "profile", label: "Profile" },
+              { id: "quotes", label: "Quotes", count: quotes.length },
+              { id: "security", label: "Security" },
             ].map((tab) => {
-              const TabIcon = tab.icon;
               const isSelected = activeTab === tab.id;
               return (
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id as DashboardTab)}
-                  className={`relative inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 border-0 ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition-colors cursor-pointer shrink-0 border-0 ${
                     isSelected
-                      ? "bg-secondary/80 text-foreground font-extrabold"
-                      : "text-muted-foreground hover:text-foreground hover:bg-secondary/40"
+                      ? "bg-zinc-200/80 dark:bg-zinc-800 text-foreground font-semibold"
+                      : "bg-transparent text-muted-foreground hover:text-foreground hover:bg-secondary/40 dark:hover:bg-zinc-900 font-medium"
                   }`}
                 >
-                  <TabIcon className={`h-4 w-4 ${isSelected ? "text-[#f15153]" : ""}`} />
-                  {tab.label}
-                  {tab.badge !== undefined && (
-                    <span className="rounded-full bg-[#f15153] px-1.5 py-0.5 text-[9px] font-extrabold text-white animate-pulse">
-                      {tab.badge}
+                  <span>{tab.label}</span>
+                  {tab.count !== undefined && (
+                    <span className={`text-[10px] tabular-nums px-1.5 py-0.2 rounded-md ${
+                      tab.highlight
+                        ? "bg-[#f15153] text-white font-semibold"
+                        : "text-muted-foreground"
+                    }`}>
+                      {tab.count}
                     </span>
-                  )}
-                  {isSelected && (
-                    <span className="absolute bottom-0 left-2 right-2 h-0.5 bg-[#f15153] rounded-full" />
                   )}
                 </button>
               );
             })}
-          </div>
+          </nav>
         </div>
       </header>
 
       {/* Main Content Workspace */}
-      <main className="relative z-10 flex-grow py-8 md:py-10">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <main className="relative z-10 flex-grow py-6 md:py-8">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
 
           {loadingData ? (
-            /* Main Loading State */
-            <div className="rounded-3xl border-0 bg-secondary/20 p-12 text-center flex flex-col items-center shadow-xs">
-              <Loader2 className="h-8 w-8 animate-spin text-[#f15153] mb-3" />
-              <p className="text-sm font-semibold text-muted-foreground">
-                Loading dashboard data...
+            <div className="py-20 text-center flex flex-col items-center">
+              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground mb-2.5" />
+              <p className="text-xs font-medium text-muted-foreground">
+                Loading...
               </p>
             </div>
           ) : (
-            /* Dynamic Content Tab Renderer */
             <div className="space-y-6">
               
               {/* ========================================== */}
               {/* TAB 1: PROJECTS */}
               {/* ========================================== */}
               {activeTab === "projects" && (
-                <div className="space-y-6">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
-                      <h2 className="text-sm font-bold text-foreground tracking-wider uppercase flex items-center gap-2">
-                        <FolderGit2 className="h-4.5 w-4.5 text-[#f15153]" />
-                        Projects Index ({projects.length})
-                      </h2>
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        Manage software engineering builds featured in your portfolio.
-                      </p>
+                <div className="space-y-5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <h1 className="text-lg font-semibold tracking-tight text-foreground">
+                      Projects
+                    </h1>
+                    <div className="flex items-center gap-2">
+                      {projects.length > 0 && (
+                        <div className="relative flex-1 sm:w-56">
+                          <Search className="h-3.5 w-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                          <Input
+                            type="text"
+                            value={projectSearch}
+                            onChange={(e) => setProjectSearch(e.target.value)}
+                            placeholder="Filter projects..."
+                            className="h-9 pl-8 text-xs bg-zinc-100 dark:bg-zinc-900"
+                          />
+                        </div>
+                      )}
+                      <Button
+                        onClick={() => {
+                          setEditingProject(undefined);
+                          setIsProjectFormOpen(true);
+                        }}
+                        className="shrink-0 rounded-lg"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        Add project
+                      </Button>
                     </div>
-                    <button
-                      onClick={() => {
-                        setEditingProject(undefined);
-                        setIsProjectFormOpen(true);
-                      }}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#f15153] text-white hover:bg-[#d93d3f] px-4 py-2.5 text-xs font-extrabold shadow-sm transition cursor-pointer border-0"
-                    >
-                      <Plus className="h-4 w-4" />
-                      Add New Project
-                    </button>
                   </div>
 
-                  {projects.length === 0 ? (
-                    <div className="text-center py-16 rounded-3xl border-0 bg-zinc-100 dark:bg-[#151320] shadow-sm">
-                      <div className="h-12 w-12 rounded-xl bg-secondary flex items-center justify-center text-muted-foreground mb-3 mx-auto">
-                        <FolderGit2 className="h-5 w-5" />
-                      </div>
-                      <h3 className="text-sm font-bold text-foreground">No projects recorded</h3>
-                      <p className="text-xs text-muted-foreground mt-1 max-w-[240px] leading-relaxed mx-auto">
-                        Add your first project build to display in your portfolio showcase.
+                  {filteredProjects.length === 0 ? (
+                    <Card className="text-center py-16 rounded-xl">
+                      <FolderGit2 className="h-6 w-6 text-muted-foreground/60 mx-auto mb-2.5" />
+                      <p className="text-sm font-medium text-foreground">
+                        {projectSearch ? "No matching projects" : "No projects yet"}
                       </p>
-                    </div>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {projectSearch ? "Try another search term." : "Add a project to show it in your portfolio."}
+                      </p>
+                    </Card>
                   ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                      {projects.map((project) => (
-                        <div
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {filteredProjects.map((project) => (
+                        <Card
                           key={project.id}
-                          className="rounded-2xl border-0 bg-zinc-100 dark:bg-[#14121F] p-4 flex flex-col justify-between space-y-4 transition shadow-sm hover:shadow-md"
+                          className="group overflow-hidden rounded-xl flex flex-col justify-between hover:shadow-md"
                         >
-                          <div className="space-y-3">
-                            <div className="relative h-40 w-full rounded-xl overflow-hidden bg-zinc-900 border-0">
+                          <div>
+                            <div className="relative aspect-video w-full overflow-hidden bg-zinc-200 dark:bg-zinc-950">
                               {project.image ? (
                                 <Image
                                   src={project.image}
@@ -595,59 +655,75 @@ export default function AdminDashboardPage() {
                                   unoptimized={project.image.startsWith("blob:")}
                                 />
                               ) : (
-                                <div className="flex h-full w-full items-center justify-center text-muted-foreground bg-secondary/40">
-                                  <FolderGit2 className="h-8 w-8 opacity-40" />
+                                <div className="flex h-full w-full items-center justify-center text-muted-foreground">
+                                  <FolderGit2 className="h-7 w-7 opacity-30" />
                                 </div>
                               )}
                             </div>
 
-                            <div>
-                              <h3 className="font-bold text-sm text-foreground line-clamp-1">
+                            <CardContent className="p-4 space-y-2">
+                              <h3 className="font-semibold text-sm text-foreground line-clamp-1">
                                 {project.title}
                               </h3>
-                              <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed mt-1">
+                              <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed min-h-[2.4rem]">
                                 {project.description}
                               </p>
-                            </div>
+                              <div className="flex flex-wrap gap-1 pt-1">
+                                {(project.tech && project.tech.length > 0 ? project.tech.slice(0, 3) : ["Full-Stack"]).map((t, i) => (
+                                  <Badge key={i} variant="secondary" className="rounded-md px-2 py-0.5 font-medium">
+                                    {t}
+                                  </Badge>
+                                ))}
+                                {project.tech && project.tech.length > 3 && (
+                                  <Badge variant="secondary" className="rounded-md px-2 py-0.5 text-muted-foreground font-medium">
+                                    +{project.tech.length - 3}
+                                  </Badge>
+                                )}
+                              </div>
+                            </CardContent>
                           </div>
 
-                          <div className="flex items-center justify-between pt-3 border-0">
-                            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider truncate max-w-[150px]">
-                              {project.tech?.join(" • ") || "Full-Stack"}
+                          <CardFooter className="px-4 py-2.5 bg-zinc-200/40 dark:bg-zinc-800/40">
+                            <span className="text-[11px] text-muted-foreground truncate max-w-[140px]">
+                              {project.link ? project.link.replace(/^https?:\/\//, "") : "No URL"}
                             </span>
 
-                            <div className="flex items-center gap-1.5">
+                            <div className="flex items-center gap-1">
                               {project.link && (
                                 <a
                                   href={project.link}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="p-2 rounded-xl border-0 bg-zinc-200/60 dark:bg-zinc-800/60 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-muted-foreground hover:text-foreground transition cursor-pointer"
-                                  title="View Project"
+                                  className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-background/70 transition cursor-pointer"
+                                  title="View Live Site"
                                 >
                                   <ExternalLink className="h-3.5 w-3.5" />
                                 </a>
                               )}
-                              <button
+                              <Button
+                                variant="ghost"
+                                size="icon"
                                 onClick={() => {
                                   setEditingProject(project);
                                   setIsProjectFormOpen(true);
                                 }}
-                                className="p-2 rounded-xl border-0 bg-zinc-200/60 dark:bg-zinc-800/60 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-muted-foreground hover:text-foreground transition cursor-pointer"
+                                className="h-7 w-7 rounded-md hover:bg-background/70"
                                 title="Edit Project"
                               >
                                 <Edit2 className="h-3.5 w-3.5" />
-                              </button>
-                              <button
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
                                 onClick={() => setProjectToDelete(project)}
-                                className="p-2 rounded-xl border-0 bg-zinc-200/60 dark:bg-zinc-800/60 hover:bg-rose-500/20 text-muted-foreground hover:text-rose-500 transition cursor-pointer"
+                                className="h-7 w-7 rounded-md hover:bg-rose-500/15 hover:text-rose-500"
                                 title="Delete Project"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
-                              </button>
+                              </Button>
                             </div>
-                          </div>
-                        </div>
+                          </CardFooter>
+                        </Card>
                       ))}
                     </div>
                   )}
@@ -658,55 +734,56 @@ export default function AdminDashboardPage() {
               {/* TAB 2: SKILLS */}
               {/* ========================================== */}
               {activeTab === "skills" && (
-                <div className="space-y-6">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
-                      <h2 className="text-sm font-bold text-foreground tracking-wider uppercase flex items-center gap-2">
-                        <Layers className="h-4.5 w-4.5 text-[#f15153]" />
-                        Skills & Tech Stack ({skills.length})
-                      </h2>
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        Manage language, framework, and tool technologies.
-                      </p>
-                    </div>
-                    <button
+                <div className="space-y-5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <h1 className="text-lg font-semibold tracking-tight text-foreground">
+                      Skills & Tech Stack
+                    </h1>
+                    <Button
                       onClick={() => setIsSkillFormOpen(true)}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#f15153] text-white hover:bg-[#d93d3f] px-4 py-2.5 text-xs font-extrabold shadow-sm transition cursor-pointer border-0"
+                      className="shrink-0 rounded-lg"
                     >
-                      <Plus className="h-4 w-4" />
-                      Add Technology
-                    </button>
+                      <Plus className="h-3.5 w-3.5" />
+                      Add skill
+                    </Button>
                   </div>
 
                   {skills.length === 0 ? (
-                    <div className="text-center py-16 rounded-3xl border-0 bg-zinc-100 dark:bg-[#151320] shadow-sm">
-                      <p className="text-xs text-muted-foreground">No skills added yet.</p>
-                    </div>
+                    <Card className="text-center py-16 rounded-xl">
+                      <p className="text-sm font-medium text-foreground">No skills added yet</p>
+                    </Card>
                   ) : (
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-                      {skills.map((skill) => (
-                        <div
-                          key={skill.id}
-                          className="rounded-xl border-0 bg-zinc-100 dark:bg-[#14121F] p-3 flex items-center justify-between shadow-xs transition"
-                        >
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <div className="w-8 h-8 rounded-lg bg-zinc-200/60 dark:bg-zinc-800/60 flex items-center justify-center text-foreground font-bold text-xs shrink-0">
-                              {skill.name.charAt(0)}
-                            </div>
-                            <div className="min-w-0">
-                              <div className="text-xs font-bold text-foreground truncate">{skill.name}</div>
-                              <div className="text-[10px] text-muted-foreground capitalize truncate">{skill.category}</div>
-                            </div>
-                          </div>
-                          <button
-                            onClick={() => handleSkillDelete(skill.id, skill.name)}
-                            className="p-1.5 text-muted-foreground hover:text-rose-500 transition cursor-pointer shrink-0"
-                            title="Remove Skill"
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                      {skills.map((skill) => {
+                        const SkillIcon = (Icons as unknown as Record<string, React.ComponentType<{ className?: string }>>)[skill.icon] || Code2;
+                        return (
+                          <Card
+                            key={skill.id}
+                            className="group rounded-xl p-3.5 flex items-center justify-between gap-3"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      ))}
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div className="w-8 h-8 rounded-lg bg-zinc-200/80 dark:bg-zinc-800 flex items-center justify-center text-foreground/80 shrink-0">
+                                <SkillIcon className="h-4 w-4" />
+                              </div>
+                              <div className="min-w-0">
+                                <div className="text-xs font-semibold text-foreground truncate">{skill.name}</div>
+                                <span className="text-[11px] text-muted-foreground capitalize">
+                                  {skill.category}
+                                </span>
+                              </div>
+                            </div>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => handleSkillDelete(skill.id, skill.name)}
+                              className="h-7 w-7 rounded-md opacity-60 group-hover:opacity-100 hover:bg-rose-500/15 hover:text-rose-500 shrink-0"
+                              title="Remove Skill"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </Card>
+                        );
+                      })}
                     </div>
                   )}
                 </div>
@@ -716,59 +793,86 @@ export default function AdminDashboardPage() {
               {/* TAB 3: INBOX */}
               {/* ========================================== */}
               {activeTab === "inbox" && (
-                <div className="space-y-6">
-                  <div>
-                    <h2 className="text-sm font-bold text-foreground tracking-wider uppercase flex items-center gap-2">
-                      <Mail className="h-4.5 w-4.5 text-[#f15153]" />
-                      Incoming Messages ({messages.length})
-                    </h2>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      Contact form submissions from portfolio visitors.
-                    </p>
+                <div className="space-y-5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <h1 className="text-lg font-semibold tracking-tight text-foreground">
+                      Inbox
+                    </h1>
+                    <div className="inline-flex items-center rounded-lg bg-zinc-100 dark:bg-zinc-900 p-1 gap-1 self-start sm:self-auto">
+                      {(["all", "unread"] as const).map((filter) => (
+                        <button
+                          key={filter}
+                          onClick={() => setInboxFilter(filter)}
+                          className={`px-3 py-1 rounded-md text-xs font-medium capitalize transition cursor-pointer border-0 ${
+                            inboxFilter === filter
+                              ? "bg-foreground text-background shadow-xs"
+                              : "text-muted-foreground hover:text-foreground"
+                          }`}
+                        >
+                          {filter === "all" ? `All (${messages.length})` : `Unread (${tabCounts.unreadMessages})`}
+                        </button>
+                      ))}
+                    </div>
                   </div>
 
-                  {messages.length === 0 ? (
-                    <div className="text-center py-16 rounded-3xl border-0 bg-zinc-100 dark:bg-[#151320] shadow-sm">
-                      <p className="text-xs text-muted-foreground">No incoming messages yet.</p>
-                    </div>
+                  {filteredMessages.length === 0 ? (
+                    <Card className="text-center py-16 rounded-xl">
+                      <Inbox className="h-6 w-6 text-muted-foreground/60 mx-auto mb-2.5" />
+                      <p className="text-sm font-medium text-foreground">
+                        {inboxFilter === "unread" ? "No unread messages" : "No messages yet"}
+                      </p>
+                    </Card>
                   ) : (
                     <div className="space-y-2">
-                      {messages.map((msg) => (
-                        <div
+                      {filteredMessages.map((msg) => (
+                        <Card
                           key={msg.id}
                           onClick={() => handleMessageClick(msg)}
-                          className={`rounded-xl border-0 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 cursor-pointer transition shadow-xs ${
-                            !msg.is_read
-                              ? "bg-[#f15153]/10 dark:bg-[#f15153]/15 font-semibold text-foreground"
-                              : "bg-zinc-100 dark:bg-[#14121F] text-muted-foreground"
+                          className={`rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 cursor-pointer hover:bg-zinc-200/70 dark:hover:bg-zinc-800/80 ${
+                            !msg.is_read ? "bg-zinc-200/80 dark:bg-zinc-800/90" : ""
                           }`}
                         >
                           <div className="flex items-center gap-3 min-w-0">
-                            <div className={`w-2 h-2 rounded-full shrink-0 ${!msg.is_read ? "bg-[#f15153]" : "bg-transparent"}`} />
+                            <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold shrink-0 ${
+                              !msg.is_read
+                                ? "bg-foreground text-background"
+                                : "bg-zinc-200 dark:bg-zinc-800 text-muted-foreground"
+                            }`}>
+                              {msg.name.charAt(0).toUpperCase()}
+                            </div>
                             <div className="min-w-0">
-                              <div className="text-xs font-bold text-foreground flex items-center gap-2">
+                              <div className="text-xs font-semibold text-foreground flex items-center gap-2 flex-wrap">
                                 <span>{msg.name}</span>
-                                <span className="text-[11px] font-normal text-muted-foreground font-mono">({msg.email})</span>
+                                {!msg.is_read && (
+                                  <Badge variant="accent" className="px-1.5 py-0 text-[9px]">
+                                    Unread
+                                  </Badge>
+                                )}
+                                <span className="text-[11px] font-normal text-muted-foreground font-mono">
+                                  {msg.email}
+                                </span>
                               </div>
-                              <p className="text-xs text-muted-foreground truncate max-w-lg mt-0.5">
+                              <p className={`text-xs truncate max-w-xl mt-0.5 ${!msg.is_read ? "text-foreground" : "text-muted-foreground"}`}>
                                 {msg.message}
                               </p>
                             </div>
                           </div>
 
                           <div className="flex items-center gap-3 shrink-0 self-end sm:self-auto">
-                            <span className="text-[10px] text-muted-foreground font-mono">
+                            <span className="text-[11px] text-muted-foreground font-mono">
                               {msg.created_at ? new Date(msg.created_at).toLocaleDateString() : ""}
                             </span>
-                            <button
+                            <Button
+                              variant="ghost"
+                              size="icon"
                               onClick={(e) => handleMessageDelete(e, msg.id)}
-                              className="p-1 text-muted-foreground hover:text-rose-500 transition cursor-pointer"
+                              className="h-7 w-7 rounded-md hover:bg-rose-500/15 hover:text-rose-500"
                               title="Delete Message"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
-                            </button>
+                            </Button>
                           </div>
-                        </div>
+                        </Card>
                       ))}
                     </div>
                   )}
@@ -776,262 +880,329 @@ export default function AdminDashboardPage() {
               )}
 
               {/* ========================================== */}
-              {/* TAB 4: PROFILE & SEO */}
+              {/* TAB 4: PROFILE & HERO */}
               {/* ========================================== */}
               {activeTab === "profile" && (
-                <form onSubmit={handleProfileSave} className="rounded-3xl border-0 bg-zinc-100 dark:bg-[#14121F] p-6 sm:p-8 space-y-6 shadow-sm">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-0 pb-4">
-                    <div>
-                      <h2 className="text-sm font-bold text-foreground tracking-wider uppercase flex items-center gap-2">
-                        <Settings className="h-4.5 w-4.5 text-[#f15153]" />
-                        Profile Bio & Portfolio Details
-                      </h2>
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        Configure public bio text, contact email, and metrics.
-                      </p>
-                    </div>
-                    <button
+                <form onSubmit={handleProfileSave} className="space-y-5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <h1 className="text-lg font-semibold tracking-tight text-foreground">
+                      Profile, Hero &amp; About Me
+                    </h1>
+                    <Button
                       type="submit"
-                      disabled={savingProfile}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#f15153] text-white hover:bg-[#d93d3f] px-5 py-2.5 text-xs font-extrabold shadow-sm transition cursor-pointer disabled:opacity-50 border-0"
+                      disabled={savingProfile || uploadingHeroImage}
+                      className="rounded-lg px-4 shrink-0"
                     >
                       {savingProfile ? (
                         <>
-                          <Loader2 className="h-4 w-4 animate-spin" />
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
                           Saving...
                         </>
                       ) : (
                         <>
-                          <Save className="h-4 w-4" />
-                          Save Profile
+                          <Save className="h-3.5 w-3.5" />
+                          Save changes
                         </>
                       )}
-                    </button>
+                    </Button>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    {/* Primary Info */}
-                    <div className="space-y-4">
-                      <h3 className="text-xs font-bold text-[#f15153] tracking-wider uppercase">Identity Credentials</h3>
-                      
-                      <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase">Full Display Name</label>
+                  {/* Hero Section Editor Card */}
+                  <Card className="rounded-xl p-5 sm:p-6 space-y-4">
+                    <h3 className="text-xs font-semibold text-foreground uppercase tracking-wider">
+                      Hero Section (Text &amp; Photo)
+                    </h3>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
+                      {/* Hero Photo Upload & Preview */}
+                      <div className="space-y-2">
+                        <label className={labelClass}>Hero Photo</label>
+                        <div className="relative aspect-[1.25/1] w-full max-w-[260px] rounded-xl overflow-hidden bg-zinc-200 dark:bg-zinc-950">
+                          <Image
+                            src={heroImage || "/nadhiv-suit-original.webp"}
+                            alt={fullName || "Hero photo"}
+                            fill
+                            sizes="260px"
+                            className="object-cover object-[center_20%]"
+                            unoptimized={(heroImage || "").startsWith("blob:")}
+                          />
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2 pt-1">
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            disabled={uploadingHeroImage}
+                            onClick={() => heroFileInputRef.current?.click()}
+                            className="rounded-lg"
+                          >
+                            {uploadingHeroImage ? (
+                              <>
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                Uploading...
+                              </>
+                            ) : (
+                              <>
+                                <ImagePlus className="h-3.5 w-3.5" />
+                                Upload photo
+                              </>
+                            )}
+                          </Button>
+                          {heroImage && heroImage !== "/nadhiv-suit-original.webp" && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setHeroImage("/nadhiv-suit-original.webp")}
+                              className="rounded-lg text-xs"
+                              title="Reset to default photo"
+                            >
+                              <RotateCcw className="h-3.5 w-3.5" />
+                              Reset
+                            </Button>
+                          )}
+                        </div>
                         <input
-                          type="text"
-                          value={fullName}
-                          onChange={(e) => setFullName(e.target.value)}
-                          className="w-full px-4 py-2.5 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600"
-                          required
+                          ref={heroFileInputRef}
+                          type="file"
+                          accept="image/*"
+                          onChange={handleHeroImageUpload}
+                          className="hidden"
                         />
                       </div>
 
-                      <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase">Hero Job Title / Subtitle</label>
-                        <input
-                          type="text"
-                          value={jobTitle}
-                          onChange={(e) => setJobTitle(e.target.value)}
-                          className="w-full px-4 py-2.5 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600"
-                          required
-                        />
-                      </div>
+                      {/* Hero Text Fields */}
+                      <div className="lg:col-span-2 space-y-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div className="space-y-1.5">
+                            <label className={labelClass}>Hero Display Name</label>
+                            <Input
+                              type="text"
+                              value={fullName}
+                              onChange={(e) => setFullName(e.target.value)}
+                              required
+                            />
+                          </div>
+                          <div className="space-y-1.5">
+                            <label className={labelClass}>Job Title / Subtitle</label>
+                            <Input
+                              type="text"
+                              value={jobTitle}
+                              onChange={(e) => setJobTitle(e.target.value)}
+                              required
+                            />
+                          </div>
+                        </div>
 
-                      <div className="grid grid-cols-2 gap-3">
-                        <div className="space-y-1">
-                          <label className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase">Location</label>
-                          <input
+                        <div className="space-y-1.5">
+                          <label className={labelClass}>Hero Tagline (Bottom Left Text)</label>
+                          <Textarea
+                            value={heroTagline}
+                            onChange={(e) => setHeroTagline(e.target.value)}
+                            rows={2}
+                            placeholder="I SUPPORT DESIGNERS AND AGENCIES WITH CREATIVE DEVELOPMENT"
+                            className="resize-y"
+                          />
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <label className={labelClass}>Hero Photo URL (or uploaded path)</label>
+                          <Input
+                            type="text"
+                            value={heroImage}
+                            onChange={(e) => setHeroImage(e.target.value)}
+                            placeholder="/nadhiv-suit-original.webp"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </Card>
+
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                    <Card className="rounded-xl p-5 sm:p-6 space-y-4">
+                      <h3 className="text-xs font-semibold text-foreground uppercase tracking-wider">
+                        Contact &amp; Availability
+                      </h3>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="space-y-1.5">
+                          <label className={labelClass}>Location</label>
+                          <Input
                             type="text"
                             value={location}
                             onChange={(e) => setLocation(e.target.value)}
-                            className="w-full px-4 py-2.5 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600"
                             required
                           />
                         </div>
-                        <div className="space-y-1">
-                          <label className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase">Availability</label>
-                          <input
+                        <div className="space-y-1.5">
+                          <label className={labelClass}>Availability</label>
+                          <Input
                             type="text"
                             value={availability}
                             onChange={(e) => setAvailability(e.target.value)}
-                            className="w-full px-4 py-2.5 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600"
                             required
                           />
                         </div>
                       </div>
 
-                      {/* Email & Resume */}
-                      <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase">Public Email</label>
-                        <input
+                      <div className="space-y-1.5">
+                        <label className={labelClass}>Public Email</label>
+                        <Input
                           type="email"
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
-                          className="w-full px-4 py-2.5 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600"
                           required
                         />
                       </div>
 
-                      <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase">Resume / CV Link</label>
-                        <input
+                      <div className="space-y-1.5">
+                        <label className={labelClass}>Resume / CV Link</label>
+                        <Input
                           type="text"
                           value={resumeUrl}
                           onChange={(e) => setResumeUrl(e.target.value)}
                           placeholder="https://drive.google.com/cv-pdf-url"
-                          className="w-full px-4 py-2.5 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600"
                         />
                       </div>
-                    </div>
 
-                    {/* Right Column: Socials & Metrics */}
-                    <div className="space-y-4">
-                      <h3 className="text-xs font-bold text-[#f15153] tracking-wider uppercase">Socials & Metric Stats</h3>
+                      <div className="grid grid-cols-3 gap-2.5 pt-1">
+                        <div className="space-y-1.5">
+                          <label className={labelClass}>Exp. Years</label>
+                          <Input
+                            type="text"
+                            value={expYears}
+                            onChange={(e) => setExpYears(e.target.value)}
+                            className="text-center font-semibold"
+                            required
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <label className={labelClass}>Projects</label>
+                          <Input
+                            type="text"
+                            value={completedProjects}
+                            onChange={(e) => setCompletedProjects(e.target.value)}
+                            className="text-center font-semibold"
+                            required
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <label className={labelClass}>Websites</label>
+                          <Input
+                            type="text"
+                            value={websitesLaunched}
+                            onChange={(e) => setWebsitesLaunched(e.target.value)}
+                            className="text-center font-semibold"
+                            required
+                          />
+                        </div>
+                      </div>
+                    </Card>
 
-                      {/* Social handles */}
-                      <div className="grid grid-cols-2 gap-3">
-                        <div className="space-y-1">
-                          <label className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase">GitHub Profile URL</label>
-                          <input
+                    <Card className="rounded-xl p-5 sm:p-6 space-y-4">
+                      <h3 className="text-xs font-semibold text-foreground uppercase tracking-wider">
+                        Social Links
+                      </h3>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="space-y-1.5">
+                          <label className={labelClass}>GitHub URL</label>
+                          <Input
                             type="url"
                             value={githubUrl}
                             onChange={(e) => setGithubUrl(e.target.value)}
-                            className="w-full px-4 py-2.5 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600"
                             required
                           />
                         </div>
-                        <div className="space-y-1">
-                          <label className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase">LinkedIn Profile URL</label>
-                          <input
+                        <div className="space-y-1.5">
+                          <label className={labelClass}>LinkedIn URL</label>
+                          <Input
                             type="url"
                             value={linkedinUrl}
                             onChange={(e) => setLinkedinUrl(e.target.value)}
-                            className="w-full px-4 py-2.5 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600"
                             required
                           />
                         </div>
-                        <div className="space-y-1">
-                          <label className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase">Instagram URL</label>
-                          <input
+                        <div className="space-y-1.5">
+                          <label className={labelClass}>Instagram URL</label>
+                          <Input
                             type="url"
                             value={instagramUrl}
                             onChange={(e) => setInstagramUrl(e.target.value)}
                             placeholder="https://instagram.com/username"
-                            className="w-full px-4 py-2.5 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600"
                           />
                         </div>
-                        <div className="space-y-1">
-                          <label className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase">Twitter / X URL</label>
-                          <input
+                        <div className="space-y-1.5">
+                          <label className={labelClass}>Twitter / X URL</label>
+                          <Input
                             type="url"
                             value={twitterUrl}
                             onChange={(e) => setTwitterUrl(e.target.value)}
                             placeholder="https://twitter.com/username"
-                            className="w-full px-4 py-2.5 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600"
                           />
                         </div>
                       </div>
 
-                      <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase">YouTube Channel URL</label>
-                        <input
+                      <div className="space-y-1.5">
+                        <label className={labelClass}>YouTube URL</label>
+                        <Input
                           type="url"
                           value={youtubeUrl}
                           onChange={(e) => setYoutubeUrl(e.target.value)}
                           placeholder="https://youtube.com/@channel"
-                          className="w-full px-4 py-2.5 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600"
                         />
                       </div>
-
-                      {/* Metric widgets */}
-                      <div className="grid grid-cols-3 gap-2">
-                        <div className="space-y-1">
-                          <label className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase">Experience Years</label>
-                          <input
-                            type="text"
-                            value={expYears}
-                            onChange={(e) => setExpYears(e.target.value)}
-                            className="w-full px-4 py-2.5 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600 text-center"
-                            required
-                          />
-                        </div>
-                        <div className="space-y-1">
-                          <label className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase">Projects Done</label>
-                          <input
-                            type="text"
-                            value={completedProjects}
-                            onChange={(e) => setCompletedProjects(e.target.value)}
-                            className="w-full px-4 py-2.5 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600 text-center"
-                            required
-                          />
-                        </div>
-                        <div className="space-y-1">
-                          <label className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase">Websites Live</label>
-                          <input
-                            type="text"
-                            value={websitesLaunched}
-                            onChange={(e) => setWebsitesLaunched(e.target.value)}
-                            className="w-full px-4 py-2.5 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600 text-center"
-                            required
-                          />
-                        </div>
-                      </div>
-
-                      {/* Summary Bio */}
-                      <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase">Intro Bio Hook</label>
-                        <textarea
-                          value={introBio}
-                          onChange={(e) => setIntroBio(e.target.value)}
-                          rows={2}
-                          className="w-full px-4 py-2.5 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600 resize-none"
-                          required
-                        />
-                      </div>
-                    </div>
+                    </Card>
                   </div>
 
-                  {/* Narrative Bio Editor Section */}
-                  <div className="space-y-3.5 pt-4 border-0">
-                    <h3 className="text-xs font-bold text-[#f15153] tracking-wider uppercase">About Page Narrative Paragraphs</h3>
-                    
-                    <div className="space-y-3">
-                      {/* Bio 1 */}
-                      <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase">Paragraph 1 (Who you are)</label>
-                        <textarea
-                          value={bioP1}
-                          onChange={(e) => setBioP1(e.target.value)}
-                          rows={3}
-                          className="w-full px-4 py-2.5 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600 resize-none"
-                          required
-                        />
-                      </div>
+                  {/* About Me Section (Clean Stacked Full-Width Inputs) */}
+                  <Card className="rounded-xl p-5 sm:p-6 space-y-4">
+                    <h3 className="text-xs font-semibold text-foreground uppercase tracking-wider">
+                      About Me
+                    </h3>
 
-                      {/* Bio 2 */}
-                      <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase">Paragraph 2 (Philosophy / Stack details)</label>
-                        <textarea
-                          value={bioP2}
-                          onChange={(e) => setBioP2(e.target.value)}
-                          rows={3}
-                          className="w-full px-4 py-2.5 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600 resize-none"
-                          required
-                        />
-                      </div>
-
-                      {/* Bio 3 */}
-                      <div className="space-y-1">
-                        <label className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase">Paragraph 3 (Interest details / Off-work hobby)</label>
-                        <textarea
-                          value={bioP3}
-                          onChange={(e) => setBioP3(e.target.value)}
-                          rows={3}
-                          className="w-full px-4 py-2.5 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600 resize-none"
-                          required
-                        />
-                      </div>
+                    <div className="space-y-1.5">
+                      <label className={labelClass}>Intro Bio Hook (Lead Summary)</label>
+                      <Textarea
+                        value={introBio}
+                        onChange={(e) => setIntroBio(e.target.value)}
+                        rows={3}
+                        className="resize-y leading-relaxed"
+                        required
+                      />
                     </div>
-                  </div>
+
+                    <div className="space-y-1.5">
+                      <label className={labelClass}>Paragraph 1 — Who You Are</label>
+                      <Textarea
+                        value={bioP1}
+                        onChange={(e) => setBioP1(e.target.value)}
+                        rows={4}
+                        className="resize-y leading-relaxed"
+                        required
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className={labelClass}>Paragraph 2 — Philosophy &amp; Stack</label>
+                      <Textarea
+                        value={bioP2}
+                        onChange={(e) => setBioP2(e.target.value)}
+                        rows={4}
+                        className="resize-y leading-relaxed"
+                        required
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className={labelClass}>Paragraph 3 — Interests &amp; Hobbies</label>
+                      <Textarea
+                        value={bioP3}
+                        onChange={(e) => setBioP3(e.target.value)}
+                        rows={4}
+                        className="resize-y leading-relaxed"
+                        required
+                      />
+                    </div>
+                  </Card>
                 </form>
               )}
 
@@ -1039,63 +1210,61 @@ export default function AdminDashboardPage() {
               {/* TAB 5: LOGIN QUOTES MANAGER */}
               {/* ========================================== */}
               {activeTab === "quotes" && (
-                <div className="rounded-3xl border-0 bg-zinc-100 dark:bg-[#14121F] p-6 sm:p-8 space-y-6 shadow-sm">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-0 pb-4">
-                    <div>
-                      <h2 className="text-sm font-bold text-foreground tracking-wider uppercase flex items-center gap-2">
-                        <Quote className="h-4.5 w-4.5 text-[#f15153]" />
-                        Admin Login Quotes ({quotes.length})
-                      </h2>
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        Configure quotes rotating on the left panel of the admin login page.
-                      </p>
-                    </div>
-                    <button
+                <div className="space-y-5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <h1 className="text-lg font-semibold tracking-tight text-foreground">
+                      Login Quotes
+                    </h1>
+                    <Button
                       onClick={handleOpenAddQuote}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#f15153] text-white hover:bg-[#d93d3f] px-4 py-2.5 text-xs font-extrabold shadow-sm transition cursor-pointer border-0"
+                      className="shrink-0 rounded-lg"
                     >
-                      <Plus className="h-4 w-4" />
-                      Add New Quote
-                    </button>
+                      <Plus className="h-3.5 w-3.5" />
+                      Add quote
+                    </Button>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {quotes.map((q, idx) => (
-                      <div
+                      <Card
                         key={q.id || idx}
-                        className="rounded-2xl border-0 bg-zinc-200/50 dark:bg-zinc-900/50 p-5 flex flex-col justify-between space-y-4 transition"
+                        className="rounded-xl p-5 flex flex-col justify-between space-y-4"
                       >
-                        <p className="text-xs italic text-foreground leading-relaxed">
+                        <p className="text-xs sm:text-sm italic text-foreground/90 leading-relaxed">
                           &ldquo;{q.text}&rdquo;
                         </p>
-                        <div className="flex items-center justify-between pt-3 border-0">
+                        <div className="flex items-center justify-between pt-2">
                           <div className="flex items-center gap-2.5">
-                            <div className="w-7 h-7 rounded-full bg-[#f15153] text-white font-bold text-[10px] flex items-center justify-center shadow-xs">
+                            <div className="w-7 h-7 rounded-full bg-foreground text-background font-bold text-[10px] flex items-center justify-center">
                               {q.avatar || "NA"}
                             </div>
                             <div>
-                              <div className="text-xs font-bold text-foreground">{q.author}</div>
-                              <div className="text-[10px] text-muted-foreground">{q.role}</div>
+                              <div className="text-xs font-semibold text-foreground">{q.author}</div>
+                              <div className="text-[11px] text-muted-foreground">{q.role}</div>
                             </div>
                           </div>
-                          <div className="flex items-center gap-1.5">
-                            <button
+                          <div className="flex items-center gap-1">
+                            <Button
+                              variant="ghost"
+                              size="icon"
                               onClick={() => handleOpenEditQuote(q)}
-                              className="p-2 rounded-xl border-0 bg-zinc-200/60 dark:bg-zinc-800/60 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-muted-foreground hover:text-foreground transition cursor-pointer"
+                              className="h-7 w-7 rounded-md"
                               title="Edit Quote"
                             >
                               <Edit2 className="h-3.5 w-3.5" />
-                            </button>
-                            <button
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
                               onClick={() => handleDeleteQuote(q.id)}
-                              className="p-2 rounded-xl border-0 bg-zinc-200/60 dark:bg-zinc-800/60 hover:bg-rose-500/20 text-muted-foreground hover:text-rose-500 transition cursor-pointer"
+                              className="h-7 w-7 rounded-md hover:bg-rose-500/15 hover:text-rose-500"
                               title="Delete Quote"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
-                            </button>
+                            </Button>
                           </div>
                         </div>
-                      </div>
+                      </Card>
                     ))}
                   </div>
                 </div>
@@ -1105,83 +1274,87 @@ export default function AdminDashboardPage() {
               {/* TAB 6: SECURITY & CREDENTIALS */}
               {/* ========================================== */}
               {activeTab === "security" && (
-                <form onSubmit={handleSecuritySave} className="rounded-3xl border-0 bg-zinc-100 dark:bg-[#14121F] p-6 sm:p-8 space-y-6 shadow-sm">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-0 pb-4">
-                    <div>
-                      <h2 className="text-sm font-bold text-foreground tracking-wider uppercase flex items-center gap-2">
-                        <KeyRound className="h-4.5 w-4.5 text-[#f15153]" />
-                        Account & Credentials Settings
-                      </h2>
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        Update administrator username and password for panel access.
-                      </p>
-                    </div>
-                    <button
+                <form onSubmit={handleSecuritySave} className="space-y-5 max-w-xl">
+                  <div className="flex items-center justify-between gap-3">
+                    <h1 className="text-lg font-semibold tracking-tight text-foreground">
+                      Account Security
+                    </h1>
+                    <Button
                       type="submit"
                       disabled={updatingSecurity}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#f15153] text-white hover:bg-[#d93d3f] px-5 py-2.5 text-xs font-extrabold shadow-sm transition cursor-pointer disabled:opacity-50 border-0"
+                      className="rounded-lg px-4 shrink-0"
                     >
                       {updatingSecurity ? (
                         <>
-                          <Loader2 className="h-4 w-4 animate-spin" />
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
                           Saving...
                         </>
                       ) : (
                         <>
-                          <Save className="h-4 w-4" />
-                          Save Credentials
+                          <Save className="h-3.5 w-3.5" />
+                          Save
                         </>
                       )}
-                    </button>
+                    </Button>
                   </div>
 
-                  <div className="max-w-xl space-y-4">
+                  <Card className="rounded-xl p-5 sm:p-6 space-y-4">
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-foreground">
-                        Admin Username
-                      </label>
-                      <input
+                      <label className={labelClass}>Admin Username</label>
+                      <Input
                         type="text"
                         value={adminUsername}
                         onChange={(e) => setAdminUsername(e.target.value)}
                         placeholder="admin"
-                        className="w-full px-4 py-3 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600 font-medium"
                         required
                       />
-                      <p className="text-[11px] text-muted-foreground">
-                        Used to sign in to the admin panel.
-                      </p>
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-foreground">
-                        New Password (optional)
-                      </label>
-                      <input
-                        type="password"
-                        value={newPassword}
-                        onChange={(e) => setNewPassword(e.target.value)}
-                        placeholder="Leave blank to keep current password"
-                        className="w-full px-4 py-3 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600 font-medium"
-                      />
+                      <label className={labelClass}>New Password (optional)</label>
+                      <div className="relative">
+                        <Input
+                          type={showNewPassword ? "text" : "password"}
+                          value={newPassword}
+                          onChange={(e) => setNewPassword(e.target.value)}
+                          placeholder="Leave blank to keep current password"
+                          className="pr-10"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowNewPassword(!showNewPassword)}
+                          className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground hover:text-foreground cursor-pointer border-0 bg-transparent"
+                          aria-label={showNewPassword ? "Hide password" : "Show password"}
+                        >
+                          {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        </button>
+                      </div>
                     </div>
 
                     {newPassword && (
                       <div className="space-y-1.5">
-                        <label className="text-xs font-bold text-foreground">
-                          Confirm New Password
-                        </label>
-                        <input
-                          type="password"
-                          value={confirmPassword}
-                          onChange={(e) => setConfirmPassword(e.target.value)}
-                          placeholder="Re-enter new password"
-                          className="w-full px-4 py-3 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600 font-medium"
-                          required
-                        />
+                        <label className={labelClass}>Confirm New Password</label>
+                        <div className="relative">
+                          <Input
+                            type={showConfirmPassword ? "text" : "password"}
+                            value={confirmPassword}
+                            onChange={(e) => setConfirmPassword(e.target.value)}
+                            placeholder="Re-enter new password"
+                            className="pr-10"
+                            required
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                            className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground hover:text-foreground cursor-pointer border-0 bg-transparent"
+                            aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+                          >
+                            {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                          </button>
+                        </div>
                       </div>
                     )}
-                  </div>
+                  </Card>
                 </form>
               )}
 
@@ -1191,10 +1364,10 @@ export default function AdminDashboardPage() {
         </div>
       </main>
 
-      {/* Workspace Footer - Borderless */}
-      <footer className="w-full border-0 py-8 mt-12">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 text-center text-xs text-muted-foreground">
-          &copy; {new Date().getFullYear()} Nadhiv Adam Portfolio Admin Control Panel. Developed with Next.js, Prisma & Neon.
+      {/* Workspace Footer (Borderless) */}
+      <footer className="w-full border-0 py-6 mt-10">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 text-center text-xs text-muted-foreground">
+          &copy; {new Date().getFullYear()} Nadhiv Adam
         </div>
       </footer>
 
@@ -1224,27 +1397,27 @@ export default function AdminDashboardPage() {
         title="Confirm Delete Project"
       >
         <div className="text-left space-y-4">
-          <div className="flex items-start gap-3.5 p-3.5 rounded-2xl border-0 bg-rose-500/10 text-rose-300">
+          <div className="flex items-start gap-3.5 p-3.5 rounded-2xl border-0 bg-rose-500/10">
             <span className="shrink-0 mt-0.5">
-              <AlertTriangle className="h-5 w-5 text-rose-500 animate-pulse" />
+              <AlertTriangle className="h-5 w-5 text-rose-500" />
             </span>
             <div className="text-xs font-semibold leading-relaxed text-foreground">
               Are you sure you want to delete <strong>&quot;{projectToDelete?.title}&quot;</strong>? This action cannot be undone.
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-4 border-0">
-            <button
+          <div className="flex items-center justify-end gap-2.5 pt-2">
+            <Button
+              variant="secondary"
               onClick={() => setProjectToDelete(null)}
               disabled={isDeletingProject}
-              className="px-4 py-2 rounded-xl border-0 bg-zinc-200/60 dark:bg-zinc-800/60 text-foreground hover:bg-secondary text-xs font-semibold transition cursor-pointer disabled:opacity-50"
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               onClick={handleProjectDelete}
               disabled={isDeletingProject}
-              className="flex items-center gap-1.5 bg-rose-500 text-white hover:bg-rose-600 px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer disabled:opacity-50 border-0"
+              className="bg-rose-500 text-white hover:bg-rose-600"
             >
               {isDeletingProject ? (
                 <>
@@ -1257,7 +1430,7 @@ export default function AdminDashboardPage() {
                   Delete Project
                 </>
               )}
-            </button>
+            </Button>
           </div>
         </div>
       </Dialog>
@@ -1282,46 +1455,43 @@ export default function AdminDashboardPage() {
       >
         {viewingMessage && (
           <div className="text-left space-y-4">
-            <div className="flex flex-col sm:flex-row justify-between border-0 pb-3 gap-2">
+            <div className="flex flex-col sm:flex-row justify-between pb-2 gap-2">
               <div>
                 <h4 className="text-sm font-bold text-foreground">{viewingMessage.name}</h4>
                 <a
                   href={`mailto:${viewingMessage.email}`}
-                  className="text-xs text-primary hover:underline font-mono"
+                  className="text-xs text-[#f15153] hover:underline font-mono"
                 >
                   {viewingMessage.email}
                 </a>
               </div>
-              <span className="text-[10px] text-muted-foreground font-semibold flex items-center gap-1">
+              <span className="text-[11px] text-muted-foreground font-medium flex items-center gap-1">
                 <Calendar className="h-3.5 w-3.5" />
                 {viewingMessage.created_at ? new Date(viewingMessage.created_at).toLocaleString() : ""}
               </span>
             </div>
 
-            <div className="space-y-1">
-              <label className="text-[10px] font-bold text-muted-foreground uppercase">Message</label>
-              <div className="rounded-xl border-0 bg-secondary/15 p-4 text-xs text-foreground leading-relaxed whitespace-pre-wrap">
+            <div className="space-y-1.5">
+              <label className={labelClass}>Message</label>
+              <div className="rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/70 p-4 text-xs text-foreground leading-relaxed whitespace-pre-wrap">
                 {viewingMessage.message}
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-4 border-0">
-              <button
-                onClick={() => setViewingMessage(null)}
-                className="px-4 py-2 rounded-xl border-0 bg-zinc-200/60 dark:bg-zinc-800/60 text-foreground hover:bg-secondary text-xs font-semibold transition cursor-pointer"
-              >
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <Button variant="secondary" onClick={() => setViewingMessage(null)}>
                 Close
-              </button>
-              <button
+              </Button>
+              <Button
                 onClick={async (e) => {
                   await handleMessageDelete(e, viewingMessage.id);
                   setViewingMessage(null);
                 }}
-                className="flex items-center gap-1.5 bg-rose-500 text-white hover:bg-rose-600 px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer border-0"
+                className="bg-rose-500 text-white hover:bg-rose-600"
               >
                 <Trash2 className="h-4 w-4" />
                 Delete Message
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -1335,68 +1505,58 @@ export default function AdminDashboardPage() {
       >
         <form onSubmit={handleSaveQuote} className="space-y-4 text-left">
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-foreground">Quote Text</label>
-            <textarea
+            <label className={labelClass}>Quote Text</label>
+            <Textarea
               value={quoteText}
               onChange={(e) => setQuoteText(e.target.value)}
               rows={3}
               placeholder="Building high-performance applications..."
-              className="w-full px-3.5 py-2.5 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600 resize-none"
               required
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-foreground">Author Name</label>
-              <input
+              <label className={labelClass}>Author Name</label>
+              <Input
                 type="text"
                 value={quoteAuthor}
                 onChange={(e) => setQuoteAuthor(e.target.value)}
                 placeholder="Nadhiv Adam"
-                className="w-full px-3.5 py-2 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600"
                 required
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-foreground">Author Role / Title</label>
-              <input
+              <label className={labelClass}>Author Role / Title</label>
+              <Input
                 type="text"
                 value={quoteRole}
                 onChange={(e) => setQuoteRole(e.target.value)}
                 placeholder="Full-Stack Software Engineer"
-                className="w-full px-3.5 py-2 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600"
               />
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-foreground">Avatar Initials</label>
-            <input
+            <label className={labelClass}>Avatar Initials</label>
+            <Input
               type="text"
               value={quoteAvatar}
               onChange={(e) => setQuoteAvatar(e.target.value)}
               placeholder="NA"
               maxLength={3}
-              className="w-24 px-3.5 py-2 rounded-xl border-0 bg-zinc-200/50 dark:bg-zinc-900/60 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:focus:ring-zinc-600 uppercase font-bold text-center"
+              className="w-24 uppercase font-bold text-center"
             />
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-4 border-0">
-            <button
-              type="button"
-              onClick={() => setIsQuoteFormOpen(false)}
-              className="px-4 py-2 rounded-xl border-0 bg-zinc-200/60 dark:bg-zinc-800/60 text-foreground hover:bg-secondary text-xs font-semibold transition cursor-pointer"
-            >
+          <div className="flex items-center justify-end gap-2.5 pt-2">
+            <Button variant="secondary" onClick={() => setIsQuoteFormOpen(false)}>
               Cancel
-            </button>
-            <button
-              type="submit"
-              className="px-5 py-2 rounded-xl bg-[#f15153] text-white font-bold hover:bg-[#d93d3f] text-xs transition cursor-pointer border-0"
-            >
+            </Button>
+            <Button type="submit" variant="accent" className="px-5">
               Save Quote
-            </button>
+            </Button>
           </div>
         </form>
       </Dialog>

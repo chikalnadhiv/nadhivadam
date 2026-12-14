@@ -64,6 +64,8 @@ model Profile {
   instagram_url      String?  @default("")
   twitter_url        String?  @default("")
   youtube_url        String?  @default("")
+  hero_tagline       String?  @default("I SUPPORT DESIGNERS AND AGENCIES WITH CREATIVE DEVELOPMENT")
+  hero_image         String?  @default("/nadhiv-suit-original.webp")
   updated_at         DateTime @updatedAt
 
   @@map("profile")

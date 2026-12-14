@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 
 export interface AuthUser {
@@ -17,17 +17,21 @@ export function useAuth() {
   const { data: session, isPending, refetch } = authClient.useSession();
   const [actionLoading, setActionLoading] = useState(false);
 
-  const user: AuthUser | null = session?.user
-    ? {
-        id: session.user.id,
-        email: session.user.email,
-        name: session.user.name,
-        user_metadata: {
-          full_name: session.user.name,
-          username: session.user.email.split("@")[0],
-        },
-      }
-    : null;
+  const user: AuthUser | null = useMemo(
+    () =>
+      session?.user
+        ? {
+            id: session.user.id,
+            email: session.user.email,
+            name: session.user.name,
+            user_metadata: {
+              full_name: session.user.name,
+              username: session.user.email.split("@")[0],
+            },
+          }
+        : null,
+    [session?.user?.id, session?.user?.email, session?.user?.name]
+  );
 
   const signIn = useCallback(
     async (usernameInput: string, passwordInput: string) => {

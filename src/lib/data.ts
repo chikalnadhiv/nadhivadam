@@ -91,6 +91,8 @@ function serializeProfile(p: {
   instagram_url: string | null;
   twitter_url: string | null;
   youtube_url: string | null;
+  hero_tagline: string | null;
+  hero_image: string | null;
   updated_at: Date;
 }): Profile {
   return {
@@ -113,6 +115,8 @@ function serializeProfile(p: {
     instagram_url: p.instagram_url ?? '',
     twitter_url: p.twitter_url ?? '',
     youtube_url: p.youtube_url ?? '',
+    hero_tagline: p.hero_tagline ?? DEFAULT_PROFILE.hero_tagline,
+    hero_image: p.hero_image ?? DEFAULT_PROFILE.hero_image,
     updated_at: p.updated_at.toISOString(),
   };
 }
@@ -291,6 +295,8 @@ export async function getProfileServer(): Promise<Profile> {
           instagram_url: DEFAULT_PROFILE.instagram_url ?? '',
           twitter_url: DEFAULT_PROFILE.twitter_url ?? '',
           youtube_url: DEFAULT_PROFILE.youtube_url ?? '',
+          hero_tagline: DEFAULT_PROFILE.hero_tagline ?? '',
+          hero_image: DEFAULT_PROFILE.hero_image ?? '',
         },
       });
       return serializeProfile(seeded);
@@ -342,6 +348,12 @@ export async function updateProfileServer(
     ...(updates.youtube_url !== undefined && {
       youtube_url: updates.youtube_url,
     }),
+    ...(updates.hero_tagline !== undefined && {
+      hero_tagline: updates.hero_tagline,
+    }),
+    ...(updates.hero_image !== undefined && {
+      hero_image: updates.hero_image,
+    }),
   };
 
   const saved = await prisma.profile.upsert({
@@ -369,6 +381,8 @@ export async function updateProfileServer(
       instagram_url: allowedData.instagram_url ?? '',
       twitter_url: allowedData.twitter_url ?? '',
       youtube_url: allowedData.youtube_url ?? '',
+      hero_tagline: allowedData.hero_tagline ?? DEFAULT_PROFILE.hero_tagline,
+      hero_image: allowedData.hero_image ?? DEFAULT_PROFILE.hero_image,
     },
   });
 

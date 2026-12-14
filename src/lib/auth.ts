@@ -8,6 +8,17 @@ const globalForAuth = globalThis as unknown as {
 
 function createAuthInstance() {
   const prisma = getPrisma();
+  const trustedOrigins = Array.from(
+    new Set(
+      [
+        'http://localhost:3000',
+        'http://192.168.18.42:3000',
+        process.env.BETTER_AUTH_URL,
+        process.env.NEXT_PUBLIC_BASE_URL,
+      ].filter((origin): origin is string => Boolean(origin))
+    )
+  );
+
   return betterAuth({
     database: prismaAdapter(prisma, {
       provider: 'postgresql',
@@ -17,6 +28,7 @@ function createAuthInstance() {
       process.env.BETTER_AUTH_URL ||
       process.env.NEXT_PUBLIC_BASE_URL ||
       'http://localhost:3000',
+    trustedOrigins,
     emailAndPassword: {
       enabled: true,
     },
@@ -33,6 +45,10 @@ export function getAuth() {
 // Keep a convenient export for routes/guards; initializes lazily on property access
 // so `next build` doesn't crash before DATABASE_URL is populated.
 export const auth = new Proxy({} as ReturnType<typeof createAuthInstance>, {
+  has(_target, prop) {
+    if (!isDatabaseConfigured) return false;
+    return prop in getAuth();
+  },
   get(_target, prop) {
     if (!isDatabaseConfigured) {
       throw new Error(

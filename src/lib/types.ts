@@ -50,6 +50,8 @@ export interface Profile {
   instagram_url?: string;
   twitter_url?: string;
   youtube_url?: string;
+  hero_tagline?: string;
+  hero_image?: string;
   updated_at?: string;
 }
 
@@ -133,5 +135,7 @@ export const DEFAULT_PROFILE: Profile = {
   instagram_url: '',
   twitter_url: '',
   youtube_url: '',
+  hero_tagline: 'I SUPPORT DESIGNERS AND AGENCIES WITH CREATIVE DEVELOPMENT',
+  hero_image: '/nadhiv-suit-original.webp',
   updated_at: new Date().toISOString(),
 };
