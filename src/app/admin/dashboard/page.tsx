@@ -141,18 +141,34 @@ export default function AdminDashboardPage() {
   const loadDashboardData = React.useCallback(async () => {
     setLoadingData(true);
     try {
-      const [fetchedProjects, fetchedSkills, fetchedMessages, fetchedProfile] = await Promise.all([
-        getProjects(),
-        getSkills(),
-        getMessages(),
-        getProfile(),
-      ]);
+      const [projectsRes, skillsRes, messagesRes, profileRes] =
+        await Promise.allSettled([
+          getProjects(),
+          getSkills(),
+          getMessages(),
+          getProfile(),
+        ]);
 
-      setProjects(fetchedProjects);
-      setSkills(fetchedSkills);
-      setMessages(fetchedMessages);
+      if (projectsRes.status === "fulfilled") {
+        setProjects(projectsRes.value);
+      } else {
+        console.error("Failed to load projects:", projectsRes.reason);
+      }
 
-      if (fetchedProfile) {
+      if (skillsRes.status === "fulfilled") {
+        setSkills(skillsRes.value);
+      } else {
+        console.error("Failed to load skills:", skillsRes.reason);
+      }
+
+      if (messagesRes.status === "fulfilled") {
+        setMessages(messagesRes.value);
+      } else {
+        console.error("Failed to load messages:", messagesRes.reason);
+      }
+
+      if (profileRes.status === "fulfilled" && profileRes.value) {
+        const fetchedProfile = profileRes.value;
         setProfile(fetchedProfile);
         setFullName(fetchedProfile.full_name || "");
         setJobTitle(fetchedProfile.title || "");
@@ -174,9 +190,19 @@ export default function AdminDashboardPage() {
         setYoutubeUrl(fetchedProfile.youtube_url || "");
         setHeroTagline(fetchedProfile.hero_tagline || "");
         setHeroImage(fetchedProfile.hero_image || "/nadhiv-suit-original.webp");
+      } else if (profileRes.status === "rejected") {
+        console.error("Failed to load profile:", profileRes.reason);
       }
-    } catch (err: any) {
-      toast.error("Error loading dashboard resources: " + (err.message || err));
+
+      const firstError = [projectsRes, skillsRes, messagesRes, profileRes].find(
+        (r): r is PromiseRejectedResult => r.status === "rejected"
+      );
+      if (firstError) {
+        toast.error(
+          "Sebagian data dashboard gagal dimuat: " +
+            (firstError.reason?.message || firstError.reason)
+        );
+      }
     } finally {
       setLoadingData(false);
     }

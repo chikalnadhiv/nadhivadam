@@ -123,9 +123,9 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <div className="min-h-screen w-full flex flex-col lg:flex-row font-sans selection:bg-[#f15153]/20 overflow-x-hidden bg-background text-foreground">
-      {/* LEFT COLUMN - Cohesive Dark Showcase Panel (Borderless) */}
-      <div className="relative w-full lg:w-[46%] xl:w-[42%] min-h-[420px] lg:min-h-screen p-8 sm:p-12 flex flex-col justify-between overflow-hidden bg-[#09090b] text-white border-0">
+    <div className="w-full flex flex-col lg:flex-row font-sans selection:bg-[#f15153]/20 overflow-x-hidden lg:h-[100svh] lg:overflow-hidden bg-background text-foreground">
+      {/* LEFT COLUMN - 100svh Swapping Contrast Showcase Panel (scroll down on mobile to see login form) */}
+      <div className="relative w-full lg:w-[46%] xl:w-[42%] min-h-[100svh] h-[100svh] p-6 sm:p-10 xl:p-12 flex flex-col justify-between overflow-hidden bg-[#09090b] dark:bg-white text-white dark:text-black border-0 transition-colors duration-500">
         {/* Subtle Ambient Glow */}
         <div className="pointer-events-none absolute -top-24 -left-24 h-72 w-72 rounded-full bg-[#f15153]/15 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 -right-24 h-72 w-72 rounded-full bg-[#8B5CF6]/10 blur-3xl" />
@@ -134,18 +134,18 @@ export default function AdminLoginPage() {
         <div className="relative z-10 flex items-center justify-between">
           <Link
             href="/"
-            className="text-2xl md:text-3xl font-bold italic tracking-tight text-white hover:opacity-90 transition-opacity select-none flex items-center gap-2.5"
+            className="text-2xl md:text-3xl font-bold italic tracking-tight text-white dark:text-black hover:opacity-90 transition-colors duration-500 select-none flex items-center gap-2.5"
             style={{ fontFamily: "'Georgia', 'Times New Roman', serif" }}
           >
             Nadhiv.
-            <span className="text-zinc-500 not-italic font-sans text-sm font-medium">/ Admin</span>
+            <span className="text-zinc-500 dark:text-zinc-400 not-italic font-sans text-sm font-medium">/ Admin</span>
           </Link>
         </div>
 
         {/* Center Graphic Showcase */}
         <div className="relative z-10 my-10 lg:my-auto py-4 flex flex-col items-center">
           <div className="text-center mb-6">
-            <span className="text-[11px] font-bold tracking-widest text-zinc-400 uppercase">
+            <span className="text-[11px] font-bold tracking-widest text-zinc-400 dark:text-zinc-500 uppercase">
               Powered By Modern Stack
             </span>
           </div>
@@ -156,17 +156,17 @@ export default function AdminLoginPage() {
             <div className="absolute top-2 right-8 w-20 h-20 bg-[#8B5CF6] rounded-3xl -rotate-6 shadow-xl opacity-90 transition-transform duration-500 hover:scale-105" />
             <div className="absolute bottom-6 left-12 w-24 h-16 bg-[#38BDF8] rounded-2xl rotate-6 shadow-xl opacity-90 transition-transform duration-500 hover:scale-105" />
 
-            <div className="absolute top-3 right-6 z-20 bg-zinc-900/95 text-white border-0 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 -rotate-3 hover:rotate-0 transition-all duration-500 backdrop-blur-md">
+            <div className="absolute top-3 right-6 z-20 bg-zinc-900/95 dark:bg-white text-white dark:text-black border-0 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 -rotate-3 hover:rotate-0 transition-all duration-500 backdrop-blur-md">
               <Code2 className="h-4 w-4 text-[#f15153]" />
               <span className="text-xs font-bold font-mono">Next.js 16 App Router</span>
             </div>
 
-            <div className="absolute top-16 left-4 z-30 bg-zinc-900/95 text-white border-0 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 rotate-3 hover:rotate-0 transition-all duration-500 backdrop-blur-md">
+            <div className="absolute top-16 left-4 z-30 bg-zinc-900/95 dark:bg-white text-white dark:text-black border-0 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 rotate-3 hover:rotate-0 transition-all duration-500 backdrop-blur-md">
               <Layers className="h-4 w-4 text-sky-400" />
               <span className="text-xs font-bold font-mono">TypeScript & React</span>
             </div>
 
-            <div className="absolute bottom-4 right-10 z-30 bg-zinc-900/95 text-white border-0 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 -rotate-2 hover:rotate-0 transition-all duration-500 backdrop-blur-md">
+            <div className="absolute bottom-4 right-10 z-30 bg-zinc-900/95 dark:bg-white text-white dark:text-black border-0 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 -rotate-2 hover:rotate-0 transition-all duration-500 backdrop-blur-md">
               <Terminal className="h-4 w-4 text-[#f15153]" />
               <span className="text-xs font-bold font-mono">Cloudflare Workers</span>
             </div>
@@ -175,7 +175,7 @@ export default function AdminLoginPage() {
 
         {/* Bottom Testimonial / Personal Note Card */}
         {activeQuote && (
-          <div className="relative z-10 rounded-2xl bg-zinc-900/90 text-white border-0 p-5.5 shadow-xl min-h-[145px] flex flex-col justify-between backdrop-blur-md">
+          <div className="relative z-10 rounded-2xl bg-zinc-900/90 dark:bg-zinc-100 text-white dark:text-black border-0 p-5.5 shadow-xl min-h-[145px] flex flex-col justify-between backdrop-blur-md transition-colors duration-500">
             <div className="min-h-[58px] flex items-center">
               <AnimatePresence mode="wait">
                 <motion.p
@@ -184,7 +184,7 @@ export default function AdminLoginPage() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.3, ease: "easeOut" }}
-                  className="text-xs sm:text-sm text-zinc-200 leading-relaxed italic"
+                  className="text-xs sm:text-sm text-zinc-200 dark:text-zinc-800 leading-relaxed italic"
                 >
                   &ldquo;{activeQuote.text}&rdquo;
                 </motion.p>
@@ -193,14 +193,14 @@ export default function AdminLoginPage() {
 
             <div className="flex items-center justify-between pt-3 mt-2">
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-full bg-[#f15153] text-white font-bold text-xs flex items-center justify-center shadow-xs">
+                <div className="w-8 h-8 rounded-full bg-white dark:bg-black text-black dark:text-white font-bold text-xs flex items-center justify-center shadow-xs transition-colors duration-500">
                   {activeQuote.avatar || "NA"}
                 </div>
                 <div>
-                  <div className="text-xs font-bold text-white">
+                  <div className="text-xs font-bold text-white dark:text-black">
                     {activeQuote.author}
                   </div>
-                  <div className="text-[11px] text-zinc-400">
+                  <div className="text-[11px] text-zinc-400 dark:text-zinc-600">
                     {activeQuote.role}
                   </div>
                 </div>
@@ -213,8 +213,8 @@ export default function AdminLoginPage() {
                     onClick={() => setQuoteIndex(idx)}
                     className={`rounded-full transition-all duration-300 cursor-pointer border-0 ${
                       quoteIndex === idx
-                        ? "w-4 h-2 bg-[#f15153]"
-                        : "w-2 h-2 bg-zinc-700 hover:bg-zinc-500"
+                        ? "w-4 h-2 bg-white dark:bg-black"
+                        : "w-2 h-2 bg-zinc-700 dark:bg-zinc-300 hover:bg-zinc-500"
                     }`}
                     aria-label={`Go to quote ${idx + 1}`}
                   />
@@ -225,23 +225,24 @@ export default function AdminLoginPage() {
         )}
       </div>
 
-      {/* RIGHT COLUMN - Login Form Section */}
-      <div className="relative flex-1 p-8 sm:p-12 lg:p-16 flex flex-col justify-between items-center min-h-[500px] lg:min-h-screen bg-background text-foreground">
+      {/* RIGHT COLUMN - 100svh Login Form Section */}
+      <div className="relative flex-1 min-h-[100svh] lg:h-[100svh] p-6 sm:p-10 lg:p-14 flex flex-col justify-between items-center bg-background text-foreground overflow-y-auto">
         {/* Top Header Bar */}
-        <div className="w-full flex items-center justify-between lg:justify-end gap-4 mb-6">
+        <div className="w-full flex items-center justify-between gap-4 shrink-0">
           <Link
             href="/"
-            className="lg:hidden text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+            className="lg:hidden text-xl font-bold italic tracking-tight text-foreground hover:opacity-80 transition-opacity select-none"
+            style={{ fontFamily: "'Georgia', 'Times New Roman', serif" }}
           >
-            ← Back to Portfolio
+            Nadhiv.
           </Link>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 lg:ml-auto">
             <Link
               href="/"
-              className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors"
             >
-              Back to portfolio
+              ← Back to portfolio
             </Link>
 
             {mounted && (
