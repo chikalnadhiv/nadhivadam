@@ -3,7 +3,7 @@
 import * as React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Mail, MapPin, Send, CheckCircle2, Loader2 } from "lucide-react";
-import type { Profile } from "@/lib/supabase";
+import type { Profile } from "@/lib/types";
 
 interface ContactProps {
   profile: Profile;
@@ -21,7 +21,7 @@ export default function Contact({ profile }: ContactProps) {
 
     setStatus("sending");
     try {
-      const { sendMessage } = await import("@/lib/supabase");
+      const { sendMessage } = await import("@/lib/api");
       await sendMessage({ name, email, message });
       setStatus("success");
       setName("");
@@ -84,21 +84,28 @@ export default function Contact({ profile }: ContactProps) {
             {/* Quick Cards — Completely Borderless */}
             <div className="space-y-3">
               {/* Direct Mail */}
-              <a
+              <motion.a
                 href={`mailto:${adminEmail}`}
-                className="group flex items-center gap-4 p-4 rounded-2xl bg-[#FAF8F5] dark:bg-[#130B1C]/60 transition-all hover:bg-white dark:hover:bg-[#180F27]"
+                whileHover={{ x: 5 }}
+                whileTap={{ scale: 0.99 }}
+                transition={{ type: "spring", stiffness: 380, damping: 24 }}
+                className="group flex items-center gap-4 p-4 rounded-2xl bg-[#FAF8F5] dark:bg-[#0B0B0B] transition-colors hover:bg-white dark:hover:bg-[#141414]"
               >
-                <div className="rounded-xl bg-[#f15153]/10 p-3 text-[#f15153] transition-all group-hover:bg-[#f15153]/20">
+                <div className="rounded-xl bg-[#f15153]/10 p-3 text-[#f15153] transition-all group-hover:bg-[#f15153]/20 group-hover:scale-105">
                   <Mail className="h-5 w-5" />
                 </div>
                 <div>
                   <div className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Email</div>
                   <div className="text-sm font-semibold text-foreground mt-0.5 group-hover:text-[#f15153] transition-colors truncate max-w-[220px]">{adminEmail}</div>
                 </div>
-              </a>
+              </motion.a>
 
               {/* Location */}
-              <div className="flex items-center gap-4 p-4 rounded-2xl bg-[#FAF8F5] dark:bg-[#130B1C]/60">
+              <motion.div
+                whileHover={{ x: 5 }}
+                transition={{ type: "spring", stiffness: 380, damping: 24 }}
+                className="flex items-center gap-4 p-4 rounded-2xl bg-[#FAF8F5] dark:bg-[#0B0B0B]"
+              >
                 <div className="rounded-xl bg-[#f15153]/10 p-3 text-[#f15153]">
                   <MapPin className="h-5 w-5" />
                 </div>
@@ -106,7 +113,7 @@ export default function Contact({ profile }: ContactProps) {
                   <div className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Lokasi</div>
                   <div className="text-sm font-semibold text-foreground mt-0.5 truncate max-w-[220px]">{adminLocation}</div>
                 </div>
-              </div>
+              </motion.div>
             </div>
 
             <div className="hidden lg:block text-xs text-muted-foreground">
@@ -122,7 +129,7 @@ export default function Contact({ profile }: ContactProps) {
             transition={{ duration: 0.6, delay: 0.15, ease: [0.215, 0.61, 0.355, 1] }}
             className="lg:col-span-7"
           >
-            <div className="p-6 sm:p-8 rounded-3xl bg-[#FAF8F5] dark:bg-[#130B1C]/60">
+            <div className="p-6 sm:p-8 rounded-3xl bg-[#FAF8F5] dark:bg-[#0B0B0B]">
               <AnimatePresence mode="wait">
                 {status === "success" ? (
                   /* Success State */
@@ -169,7 +176,7 @@ export default function Contact({ profile }: ContactProps) {
                         onChange={(e) => setName(e.target.value)}
                         placeholder="Nama Anda"
                         disabled={status === "sending"}
-                        className="rounded-2xl bg-white dark:bg-[#180F27] px-4 py-3.5 text-sm text-foreground outline-none transition-all focus:ring-2 focus:ring-[#f15153]/30 disabled:opacity-50 placeholder:text-muted-foreground/40"
+                        className="rounded-2xl bg-white dark:bg-[#141414] px-4 py-3.5 text-sm text-foreground outline-none transition-all focus:ring-2 focus:ring-[#f15153]/30 disabled:opacity-50 placeholder:text-muted-foreground/40"
                       />
                     </div>
 
@@ -186,7 +193,7 @@ export default function Contact({ profile }: ContactProps) {
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="email@domain.com"
                         disabled={status === "sending"}
-                        className="rounded-2xl bg-white dark:bg-[#180F27] px-4 py-3.5 text-sm text-foreground outline-none transition-all focus:ring-2 focus:ring-[#f15153]/30 disabled:opacity-50 placeholder:text-muted-foreground/40"
+                        className="rounded-2xl bg-white dark:bg-[#141414] px-4 py-3.5 text-sm text-foreground outline-none transition-all focus:ring-2 focus:ring-[#f15153]/30 disabled:opacity-50 placeholder:text-muted-foreground/40"
                       />
                     </div>
 
@@ -203,16 +210,19 @@ export default function Contact({ profile }: ContactProps) {
                         onChange={(e) => setMessage(e.target.value)}
                         placeholder="Tuliskan ide proyek atau pesan Anda di sini..."
                         disabled={status === "sending"}
-                        className="rounded-2xl bg-white dark:bg-[#180F27] px-4 py-3.5 text-sm text-foreground outline-none transition-all focus:ring-2 focus:ring-[#f15153]/30 resize-none disabled:opacity-50 placeholder:text-muted-foreground/40"
+                        className="rounded-2xl bg-white dark:bg-[#141414] px-4 py-3.5 text-sm text-foreground outline-none transition-all focus:ring-2 focus:ring-[#f15153]/30 resize-none disabled:opacity-50 placeholder:text-muted-foreground/40"
                       />
                     </div>
 
                     {/* Submit Button */}
                     <div className="pt-2">
-                      <button
+                      <motion.button
                         type="submit"
                         disabled={status === "sending"}
-                        className="btn-accent inline-flex items-center justify-center gap-2 w-full sm:w-auto px-8 py-3.5 disabled:opacity-50 cursor-pointer text-sm font-semibold"
+                        whileHover={{ scale: 1.03 }}
+                        whileTap={{ scale: 0.96 }}
+                        transition={{ type: "spring", stiffness: 400, damping: 20 }}
+                        className="group btn-accent inline-flex items-center justify-center gap-2 w-full sm:w-auto px-8 py-3.5 disabled:opacity-50 cursor-pointer text-sm font-semibold"
                       >
                         {status === "sending" ? (
                           <>
@@ -225,7 +235,7 @@ export default function Contact({ profile }: ContactProps) {
                             <Send className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                           </>
                         )}
-                      </button>
+                      </motion.button>
                     </div>
                   </motion.form>
                 )}

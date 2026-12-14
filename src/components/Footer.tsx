@@ -1,6 +1,12 @@
+"use client";
+
 import * as React from "react";
+import { motion } from "framer-motion";
 import { Mail } from "lucide-react";
-import type { Profile } from "@/lib/supabase";
+import { TypewriterWord } from "@/components/ui/TypewriterText";
+import type { Profile } from "@/lib/types";
+
+const FOOTER_ROLES = ["Web Developer", "Web Designer"];
 
 interface FooterProps {
   profile: Profile;
@@ -10,7 +16,6 @@ export default function Footer({ profile }: FooterProps) {
   const currentYear = new Date().getFullYear();
 
   const name = profile.full_name || "Nadhiv Adam";
-  const title = profile.title || "Web Developer & Designer";
   const email = profile.email || "nadhiv@example.com";
   const github = profile.github_url || "https://github.com/nadhiv";
   const linkedin = profile.linkedin_url || "https://linkedin.com/in/nadhiv";
@@ -19,8 +24,14 @@ export default function Footer({ profile }: FooterProps) {
   const youtube = profile.youtube_url;
 
   return (
-    <footer className="relative z-10 py-14 md:py-18 bg-background">
-      <div className="relative mx-auto max-w-6xl px-6 md:px-8">
+    <footer className="relative z-10 py-14 md:py-18 bg-background overflow-hidden">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.2 }}
+        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+        className="relative mx-auto max-w-6xl px-6 md:px-8"
+      >
         <div className="flex flex-col items-center justify-between gap-8 sm:flex-row">
           {/* Brand */}
           <div className="flex flex-col items-center sm:items-start">
@@ -30,7 +41,9 @@ export default function Footer({ profile }: FooterProps) {
             >
               Nadhiv.
             </span>
-            <span className="text-xs text-muted-foreground mt-1.5 font-medium">{title}</span>
+            <span className="text-xs text-muted-foreground mt-1.5 font-medium">
+              <TypewriterWord words={FOOTER_ROLES} />
+            </span>
           </div>
 
           {/* Center Text */}
@@ -119,14 +132,9 @@ export default function Footer({ profile }: FooterProps) {
 
         {/* Copyright */}
         <div className="mt-10 pt-4 text-center text-xs text-muted-foreground/60">
-          <p>
-            © {currentYear} {name}. All rights reserved.
-            <span className="hidden sm:inline"> · </span>
-            <br className="sm:hidden" />
-            <span>Crafted with <span className="gradient-text font-medium">Next.js</span>, <span className="gradient-text font-medium">Framer Motion</span>, and <span className="gradient-text font-medium">Supabase</span>.</span>
-          </p>
+          <p>© {currentYear} {name}. All rights reserved.</p>
         </div>
-      </div>
+      </motion.div>
     </footer>
   );
 }

@@ -8,7 +8,7 @@ import {
   getSkills, deleteSkill, Skill,
   getMessages, markMessageRead, deleteMessage, Message,
   getProfile, updateProfile, Profile
-} from "@/lib/supabase";
+} from "@/lib/api";
 import { useToast } from "@/components/ui/Toast";
 import { Dialog } from "@/components/ui/Dialog";
 import { ProjectForm } from "@/components/ProjectForm";
@@ -399,7 +399,7 @@ export default function AdminDashboardPage() {
 
   if (authLoading || !user) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#0F0A1A] text-white">
+      <div className="min-h-screen flex items-center justify-center bg-black text-white">
         <div className="flex flex-col items-center gap-3">
           <Loader2 className="h-8 w-8 animate-spin text-[#f15153]" />
           <p className="text-zinc-400 text-xs font-medium tracking-wide">
@@ -436,7 +436,7 @@ export default function AdminDashboardPage() {
                   : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
               }`}>
                 <span className={`w-1.5 h-1.5 rounded-full ${isMocked ? "bg-amber-500" : "bg-emerald-500 animate-pulse"}`} />
-                {isMocked ? "Demo Mode" : "Supabase Live"}
+                {isMocked ? "Auth Offline" : "Neon Live"}
               </span>
             </div>
 
@@ -1194,7 +1194,7 @@ export default function AdminDashboardPage() {
       {/* Workspace Footer - Borderless */}
       <footer className="w-full border-0 py-8 mt-12">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 text-center text-xs text-muted-foreground">
-          &copy; {new Date().getFullYear()} Nadhiv Adam Portfolio Admin Control Panel. Developed with Next.js & Supabase.
+          &copy; {new Date().getFullYear()} Nadhiv Adam Portfolio Admin Control Panel. Developed with Next.js, Prisma & Neon.
         </div>
       </footer>
 

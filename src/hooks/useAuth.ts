@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { supabase } from "@/lib/supabase";
-import { User } from "@supabase/supabase-js";
+import { useCallback, useState } from "react";
+import { authClient } from "@/lib/auth-client";
 
-// Mock user definition for local developer testing when Supabase is not configured
-export interface MockUser {
+export interface AuthUser {
   id: string;
   email: string;
+  name?: string;
   user_metadata: {
     full_name?: string;
     username?: string;
@@ -15,146 +14,121 @@ export interface MockUser {
 }
 
 export function useAuth() {
-  const [user, setUser] = useState<User | MockUser | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { data: session, isPending, refetch } = authClient.useSession();
+  const [actionLoading, setActionLoading] = useState(false);
 
-  useEffect(() => {
-    // 1. If Supabase is configured, use official auth listeners
-    if (supabase) {
-      // Get current active session
-      supabase.auth.getSession().then(({ data: { session } }) => {
-        setUser(session?.user ?? null);
-        setLoading(false);
-      });
-
-      // Listen for auth state changes
-      const { data: { subscription } } = supabase.auth.onAuthStateChange(
-        (_event, session) => {
-          setUser(session?.user ?? null);
-          setLoading(false);
-        }
-      );
-
-      return () => {
-        subscription.unsubscribe();
-      };
-    }
-
-    // 2. Fallback: Mock Auth via localStorage when Supabase is not configured
-    const checkLocalAuth = () => {
-      const isAuth = localStorage.getItem("nadhiv_portfolio_auth") === "true";
-      const storedUsername = localStorage.getItem("nadhiv_admin_username") || "admin";
-      if (isAuth) {
-        setUser({
-          id: "local-admin-uuid",
-          email: `${storedUsername}@nadhiv.dev`,
-          user_metadata: {
-            full_name: "Local Portfolio Administrator",
-            username: storedUsername,
-          },
-        });
-      } else {
-        setUser(null);
+  const user: AuthUser | null = session?.user
+    ? {
+        id: session.user.id,
+        email: session.user.email,
+        name: session.user.name,
+        user_metadata: {
+          full_name: session.user.name,
+          username: session.user.email.split("@")[0],
+        },
       }
-      setLoading(false);
-    };
+    : null;
 
-    checkLocalAuth();
+  const signIn = useCallback(
+    async (usernameInput: string, passwordInput: string) => {
+      setActionLoading(true);
+      try {
+        const email = usernameInput.includes("@")
+          ? usernameInput.trim()
+          : `${usernameInput.trim()}@nadhiv.dev`;
 
-    // Custom event listener to react to login/logout changes inside the same tab
-    window.addEventListener("local-auth-change", checkLocalAuth);
-    return () => {
-      window.removeEventListener("local-auth-change", checkLocalAuth);
-    };
-  }, []);
+        const { data, error } = await authClient.signIn.email({
+          email,
+          password: passwordInput,
+        });
 
-  const signIn = async (usernameInput: string, passwordInput: string) => {
-    setLoading(true);
-    try {
-      if (!supabase) {
-        // Mock local sign-in
-        await new Promise((resolve) => setTimeout(resolve, 600)); // simulates network delay
-        const validUsername = localStorage.getItem("nadhiv_admin_username") || "admin";
-        const validPassword = localStorage.getItem("nadhiv_admin_password") || "password";
-
-        const isUserMatch =
-          usernameInput.trim().toLowerCase() === validUsername.trim().toLowerCase() ||
-          usernameInput.trim().toLowerCase() === "admin@nadhiv.dev";
-
-        if (isUserMatch && passwordInput === validPassword) {
-          localStorage.setItem("nadhiv_portfolio_auth", "true");
-          window.dispatchEvent(new Event("local-auth-change"));
-          return { error: null };
-        } else {
+        if (error) {
           return {
-            error: {
-              message: `Invalid username or password. Default username is '${validUsername}' and password is '${validPassword}'.`,
-            },
+            data: null,
+            error: { message: error.message || "Invalid email or password." },
           };
         }
+
+        await refetch();
+        return { data, error: null };
+      } catch (err: unknown) {
+        const message =
+          err instanceof Error ? err.message : "Failed to sign in.";
+        return { data: null, error: { message } };
+      } finally {
+        setActionLoading(false);
       }
+    },
+    [refetch]
+  );
 
-      // Live Supabase sign-in (supports email or email mapped from username)
-      const email = usernameInput.includes("@")
-        ? usernameInput
-        : `${usernameInput}@nadhiv.dev`;
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password: passwordInput,
-      });
-      return { data, error };
-    } finally {
-      setLoading(false);
-    }
-  };
+  const updateCredentials = useCallback(
+    async (newUsername: string, newPassword?: string) => {
+      try {
+        if (newUsername.trim()) {
+          const { error: nameError } = await authClient.updateUser({
+            name: newUsername.trim(),
+          });
+          if (nameError) {
+            return {
+              error: {
+                message: nameError.message || "Failed to update display name.",
+              },
+            };
+          }
+        }
 
-  const updateCredentials = async (newUsername: string, newPassword?: string) => {
-    try {
-      if (newUsername) {
-        localStorage.setItem("nadhiv_admin_username", newUsername.trim());
-      }
-      if (newPassword) {
-        localStorage.setItem("nadhiv_admin_password", newPassword);
-      }
+        if (newPassword) {
+          const res = await fetch("/api/admin/password", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ newPassword }),
+          });
+          if (!res.ok) {
+            const body = await res.json().catch(() => ({}));
+            return {
+              error: {
+                message: body?.error || "Failed to update password.",
+              },
+            };
+          }
+        }
 
-      if (supabase && newPassword) {
-        const { error } = await supabase.auth.updateUser({
-          password: newPassword,
-        });
-        if (error) return { error };
-      }
-
-      window.dispatchEvent(new Event("local-auth-change"));
-      return { error: null };
-    } catch (err: any) {
-      return { error: err };
-    }
-  };
-
-  const signOut = async () => {
-    setLoading(true);
-    try {
-      if (!supabase) {
-        localStorage.removeItem("nadhiv_portfolio_auth");
-        window.dispatchEvent(new Event("local-auth-change"));
-        setUser(null);
+        await refetch();
         return { error: null };
+      } catch (err: unknown) {
+        const message =
+          err instanceof Error ? err.message : "Error updating credentials.";
+        return { error: { message } };
       }
+    },
+    [refetch]
+  );
 
-      const { error } = await supabase.auth.signOut();
-      return { error };
+  const signOut = useCallback(async () => {
+    setActionLoading(true);
+    try {
+      const { error } = await authClient.signOut();
+      await refetch();
+      if (error) {
+        return { error: { message: error.message || "Failed to sign out." } };
+      }
+      return { error: null };
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error ? err.message : "Failed to sign out.";
+      return { error: { message } };
     } finally {
-      setLoading(false);
+      setActionLoading(false);
     }
-  };
+  }, [refetch]);
 
   return {
     user,
-    loading,
+    loading: isPending || actionLoading,
     signIn,
     signOut,
     updateCredentials,
-    isMocked: !supabase,
+    isMocked: false,
   };
 }
-

@@ -107,7 +107,7 @@ export default function AdminLoginPage() {
 
   if (authLoading || user) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#0F0A1A] text-white">
+      <div className="min-h-screen flex items-center justify-center bg-black text-white">
         <div className="flex flex-col items-center gap-3">
           <Loader2 className="h-8 w-8 animate-spin text-[#f15153]" />
           <p className="text-zinc-400 text-xs font-medium tracking-wide">
@@ -160,10 +160,10 @@ export default function AdminLoginPage() {
               <span className="text-xs font-bold font-mono">TypeScript & React</span>
             </div>
 
-            {/* Foreground Badge 3: Supabase & Security */}
+            {/* Foreground Badge 3: Cloudflare R2 & Security */}
             <div className="absolute bottom-4 right-10 z-30 bg-[#121215] dark:bg-white text-white dark:text-black border-0 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 -rotate-2 hover:rotate-0 transition-all duration-700">
               <Terminal className="h-4 w-4 text-[#f15153]" />
-              <span className="text-xs font-bold font-mono">Supabase Storage</span>
+              <span className="text-xs font-bold font-mono">Cloudflare R2</span>
             </div>
           </div>
         </div>

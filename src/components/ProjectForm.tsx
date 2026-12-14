@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { uploadProjectImage, Project } from "@/lib/supabase";
+import { uploadProjectImage, Project } from "@/lib/api";
 import { useToast } from "@/components/ui/Toast";
 import { ImagePlus, Link2, Plus, Sparkles, Trash2, X, Loader2, FileUp } from "lucide-react";
 import Image from "next/image";
@@ -150,7 +150,7 @@ export function ProjectForm({ project, onSuccess, onCancel }: ProjectFormProps) 
 
     setSubmitting(true);
     try {
-      const { createProject, updateProject } = await import("@/lib/supabase");
+      const { createProject, updateProject } = await import("@/lib/api");
       const projectPayload = {
         title: title.trim(),
         description: description.trim(),

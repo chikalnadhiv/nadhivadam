@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { createSkill, Skill } from "@/lib/supabase";
+import { createSkill, Skill } from "@/lib/api";
 import { useToast } from "@/components/ui/Toast";
 import * as Icons from "lucide-react";
 import { Sparkles, Loader2, Cpu, Code2, Boxes, Terminal, Database, CloudLightning, Workflow, GitBranch, Layers } from "lucide-react";

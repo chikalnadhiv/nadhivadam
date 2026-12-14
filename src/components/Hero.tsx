@@ -1,21 +1,40 @@
 "use client";
 
 import * as React from "react";
-import { motion, type Variants } from "framer-motion";
+import { motion, useScroll, useTransform, type Variants } from "framer-motion";
 import Image from "next/image";
-import type { Profile } from "@/lib/supabase";
+import { TypewriterLines } from "@/components/ui/TypewriterText";
+import type { Profile } from "@/lib/types";
+
+const HERO_PHRASES: [string, string][] = [
+  ["WEB", "DEVELOPER"],
+  ["WEB", "DESIGNER"],
+];
 
 interface HeroProps {
   profile: Profile;
 }
 
+const EASE_OUT_EXPO = [0.22, 1, 0.36, 1] as const;
+
 const containerVariants: Variants = {
-  hidden: { opacity: 0 },
+  hidden: {},
   visible: {
+    transition: {
+      staggerChildren: 0.1,
+      delayChildren: 0.05,
+    },
+  },
+};
+
+const lineMaskVariants: Variants = {
+  hidden: { y: "105%", opacity: 0 },
+  visible: {
+    y: "0%",
     opacity: 1,
     transition: {
-      staggerChildren: 0.12,
-      delayChildren: 0.1,
+      duration: 0.75,
+      ease: EASE_OUT_EXPO,
     },
   },
 };
@@ -26,8 +45,21 @@ const itemVariants: Variants = {
     opacity: 1,
     y: 0,
     transition: {
-      duration: 0.7,
-      ease: [0.215, 0.61, 0.355, 1] as const,
+      duration: 0.65,
+      ease: EASE_OUT_EXPO,
+    },
+  },
+};
+
+const imageRevealVariants: Variants = {
+  hidden: { opacity: 0, scale: 0.94, clipPath: "inset(8% 0% 8% 0%)" },
+  visible: {
+    opacity: 1,
+    scale: 1,
+    clipPath: "inset(0% 0% 0% 0%)",
+    transition: {
+      duration: 0.85,
+      ease: EASE_OUT_EXPO,
     },
   },
 };
@@ -35,10 +67,14 @@ const itemVariants: Variants = {
 function TaglineScroll({ className = "" }: { className?: string }) {
   return (
     <motion.div variants={itemVariants} className={`flex items-end gap-3 sm:gap-4 md:gap-5 shrink-0 ${className}`}>
-      <a
+      <motion.a
         href="#about"
         aria-label="Scroll to About"
-        className="group flex items-center justify-center p-1 transition-transform duration-300 hover:translate-y-2 shrink-0"
+        animate={{ y: [0, 6, 0] }}
+        transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+        whileHover={{ scale: 1.12 }}
+        whileTap={{ scale: 0.92 }}
+        className="group flex items-center justify-center p-1 shrink-0"
       >
         <svg
           className="w-8 h-8 sm:w-10 sm:h-10 md:w-11 md:h-11 text-[#0A0A0A] dark:text-[#ECECEC] stroke-[2]"
@@ -52,7 +88,7 @@ function TaglineScroll({ className = "" }: { className?: string }) {
             d="M19.5 13.5L12 21m0 0l-7.5-7.5M12 21V3"
           />
         </svg>
-      </a>
+      </motion.a>
 
       <div className="text-xs font-black tracking-wider uppercase leading-snug max-w-[210px] sm:max-w-[240px] text-[#0A0A0A] dark:text-[#ECECEC]">
         I SUPPORT DESIGNERS AND AGENCIES WITH CREATIVE DEVELOPMENT
@@ -63,15 +99,17 @@ function TaglineScroll({ className = "" }: { className?: string }) {
 
 function NameHeading({ parts, className = "" }: { parts: string[]; className?: string }) {
   return (
-    <motion.div variants={itemVariants} className={className}>
+    <div className={className}>
       <h2 className="text-5xl sm:text-7xl md:text-8xl lg:text-[clamp(4.5rem,6vw,8.5rem)] font-black tracking-tighter leading-[0.84] uppercase font-sans text-right block">
         {parts.map((part, index) => (
-          <span key={index} className="block">
-            {part}
+          <span key={index} className="block overflow-hidden pb-[0.04em] pr-[0.08em] -mr-[0.08em]">
+            <motion.span variants={lineMaskVariants} className="block">
+              {part}
+            </motion.span>
           </span>
         ))}
       </h2>
-    </motion.div>
+    </div>
   );
 }
 
@@ -80,14 +118,27 @@ export default function Hero({ profile }: HeroProps) {
   const fullName = (profile.full_name || "NADHIV ADAM").toUpperCase();
   const nameParts = fullName.split(" ");
 
+  const sectionRef = React.useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start start", "end start"],
+  });
+
+  // Subtle scroll-linked parallax
+  const photoY = useTransform(scrollYProgress, [0, 1], [0, -56]);
+  const photoScale = useTransform(scrollYProgress, [0, 1], [1, 1.06]);
+  const headingX = useTransform(scrollYProgress, [0, 1], [0, -32]);
+  const nameX = useTransform(scrollYProgress, [0, 1], [0, 32]);
+
   return (
     <section
+      ref={sectionRef}
       id="home"
-      className="relative h-[100svh] min-h-[100svh] w-full bg-[#E5E5E5] dark:bg-[#0E0E10] text-[#0A0A0A] dark:text-[#ECECEC] flex flex-col justify-between pt-20 sm:pt-24 lg:pt-24 pb-6 sm:pb-8 lg:pb-10 px-6 sm:px-10 lg:px-16 transition-colors duration-300 select-none overflow-x-hidden"
+      className="relative h-[100svh] min-h-[100svh] w-full bg-[#E5E5E5] dark:bg-black text-[#0A0A0A] dark:text-[#ECECEC] flex flex-col justify-between pt-20 sm:pt-24 lg:pt-24 pb-6 sm:pb-8 lg:pb-10 px-6 sm:px-10 lg:px-16 transition-colors duration-300 select-none overflow-x-hidden"
     >
       <motion.div
         variants={containerVariants}
-        initial={false}
+        initial="hidden"
         animate="visible"
         className="w-full max-w-[1440px] mx-auto h-full flex flex-col justify-between"
       >
@@ -96,16 +147,15 @@ export default function Hero({ profile }: HeroProps) {
           {/* Main Content Group — centered vertically with my-auto */}
           <div className="flex flex-col w-full my-auto gap-3 sm:gap-4 py-2">
             {/* Heading */}
-            <motion.div variants={itemVariants} className="w-full shrink-0">
+            <div className="w-full shrink-0">
               <h1 className="text-5xl sm:text-7xl md:text-8xl font-black tracking-tighter leading-[0.84] uppercase font-sans text-left">
-                <span className="block">WEB</span>
-                <span className="block">DEVELOPER</span>
+                <TypewriterLines phrases={HERO_PHRASES} />
               </h1>
-            </motion.div>
+            </div>
 
             {/* Photo */}
             <motion.div
-              variants={itemVariants}
+              variants={imageRevealVariants}
               className="mx-auto relative w-[72%] sm:w-[65%] md:w-[55%] aspect-[1.25/1] sm:aspect-[1.3/1] max-h-[35svh] overflow-hidden bg-neutral-900 shadow-2xl group shrink-0 my-8 sm:my-6"
             >
               <Image
@@ -129,19 +179,22 @@ export default function Hero({ profile }: HeroProps) {
 
         {/* === DESKTOP LAYOUT (>= 1024px, including iPad Pro) === */}
         {/* Desktop Top: Heading */}
-        <motion.div variants={itemVariants} className="hidden lg:block w-full shrink-0">
+        <motion.div style={{ x: headingX }} className="hidden lg:block w-full shrink-0 will-change-transform">
           <h1 className="lg:text-[clamp(4.5rem,6vw,8.5rem)] font-black tracking-tighter leading-[0.84] uppercase font-sans text-left">
-            <span className="block">WEB</span>
-            <span className="block">DEVELOPER</span>
+            <TypewriterLines phrases={HERO_PHRASES} />
           </h1>
         </motion.div>
 
         {/* Desktop Middle: Photo (centered vertically in available middle space) */}
         <motion.div
-          variants={itemVariants}
-          className="hidden lg:flex items-center justify-center my-auto w-full flex-1 min-h-0 py-2"
+          variants={imageRevealVariants}
+          style={{ y: photoY }}
+          className="hidden lg:flex items-center justify-center my-auto w-full flex-1 min-h-0 py-2 will-change-transform"
         >
-          <div className="relative w-auto h-full max-h-[38vh] xl:max-h-[44vh] aspect-[1.25/1] overflow-hidden bg-neutral-900 shadow-2xl group">
+          <motion.div
+            style={{ scale: photoScale }}
+            className="relative w-auto h-full max-h-[38vh] xl:max-h-[44vh] aspect-[1.25/1] overflow-hidden bg-neutral-900 shadow-2xl group will-change-transform"
+          >
             <Image
               src="/nadhiv-suit-original.webp"
               alt={profile.full_name || "Nadhiv Adam"}
@@ -151,7 +204,7 @@ export default function Hero({ profile }: HeroProps) {
               fetchPriority="high"
               sizes="(max-width: 1280px) 420px, 520px"
             />
-          </div>
+          </motion.div>
         </motion.div>
 
         {/* Desktop Bottom: Tagline on Left + Name on Right */}
@@ -160,7 +213,9 @@ export default function Hero({ profile }: HeroProps) {
           <TaglineScroll />
 
           {/* Bottom Right Name */}
-          <NameHeading parts={nameParts} className="text-right w-auto" />
+          <motion.div style={{ x: nameX }} className="will-change-transform">
+            <NameHeading parts={nameParts} className="text-right w-auto" />
+          </motion.div>
         </div>
 
         {/* Hidden SEO Text */}
