@@ -1,22 +1,23 @@
 "use client";
 
 import * as React from "react";
-import { uploadProjectImage, Project } from "@/lib/api";
+import { uploadProjectImage, Project, Skill } from "@/lib/api";
 import { useToast } from "@/components/ui/Toast";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { ImagePlus, Link2, Plus, Trash2, X, Loader2, FileUp } from "lucide-react";
+import { ImagePlus, Link2, Plus, Trash2, X, Loader2, FileUp, Check } from "lucide-react";
 import Image from "next/image";
 
 interface ProjectFormProps {
   project?: Project;
+  availableSkills?: Skill[];
   onSuccess: (project: Project) => void;
   onCancel: () => void;
 }
 
-export function ProjectForm({ project, onSuccess, onCancel }: ProjectFormProps) {
+export function ProjectForm({ project, availableSkills = [], onSuccess, onCancel }: ProjectFormProps) {
   const toast = useToast();
 
   const [title, setTitle] = React.useState(project?.title || "");
@@ -44,13 +45,24 @@ export function ProjectForm({ project, onSuccess, onCancel }: ProjectFormProps) 
     const cleanTech = currentTech.trim();
     if (!cleanTech) return;
 
-    if (tech.includes(cleanTech)) {
+    if (tech.some((t) => t.toLowerCase() === cleanTech.toLowerCase())) {
       toast.info(`"${cleanTech}" is already added.`);
       return;
     }
 
     setTech([...tech, cleanTech]);
     setCurrentTech("");
+  };
+
+  const handleToggleSkillTech = (skillName: string) => {
+    const existingIndex = tech.findIndex(
+      (t) => t.toLowerCase() === skillName.toLowerCase()
+    );
+    if (existingIndex !== -1) {
+      setTech(tech.filter((_, idx) => idx !== existingIndex));
+    } else {
+      setTech([...tech, skillName]);
+    }
   };
 
   const handleRemoveTech = (indexToRemove: number) => {
@@ -133,23 +145,23 @@ export function ProjectForm({ project, onSuccess, onCancel }: ProjectFormProps) 
     
     // Validations
     if (!title.trim()) {
-      toast.error("Project title is required.");
+      toast.warning("Project title is required.");
       return;
     }
     if (!description.trim()) {
-      toast.error("Project description is required.");
+      toast.warning("Project description is required.");
       return;
     }
     if (!image) {
-      toast.error("A project screenshot is required.");
+      toast.warning("A project screenshot is required.");
       return;
     }
     if (tech.length === 0) {
-      toast.error("Please add at least one technology stack tag.");
+      toast.warning("Please add at least one technology stack tag.");
       return;
     }
     if (!link.trim()) {
-      toast.error("A project external link is required.");
+      toast.warning("A project external link is required.");
       return;
     }
 
@@ -375,6 +387,40 @@ export function ProjectForm({ project, onSuccess, onCancel }: ProjectFormProps) 
             <Plus className="h-3.5 w-3.5" />
           </Button>
         </div>
+
+        {availableSkills.length > 0 && (
+          <div className="pt-1.5 space-y-1.5">
+            <p className="text-[11px] font-medium text-muted-foreground">
+              Or select from Skills &amp; Tech Stack:
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {availableSkills.map((skill) => {
+                const isSelected = tech.some(
+                  (t) => t.toLowerCase() === skill.name.toLowerCase()
+                );
+                return (
+                  <button
+                    key={skill.id}
+                    type="button"
+                    onClick={() => handleToggleSkillTech(skill.name)}
+                    className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition cursor-pointer border ${
+                      isSelected
+                        ? "bg-foreground text-background border-foreground"
+                        : "bg-zinc-200/50 dark:bg-zinc-800/60 text-muted-foreground border-transparent hover:text-foreground hover:bg-zinc-200 dark:hover:bg-zinc-800"
+                    }`}
+                  >
+                    {isSelected ? (
+                      <Check className="h-3 w-3" />
+                    ) : (
+                      <Plus className="h-3 w-3" />
+                    )}
+                    {skill.name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Project URL Link */}

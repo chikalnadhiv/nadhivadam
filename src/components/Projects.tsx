@@ -2,23 +2,23 @@
 
 import * as React from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowUpRight, FolderGit2, ChevronDown, ChevronUp } from "lucide-react";
+import { ArrowUpRight, ArrowLeft, ArrowRight, FolderGit2 } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import type { Project } from "@/lib/types";
 
 const EASE_OUT_EXPO = [0.22, 1, 0.36, 1] as const;
 
 interface ProjectsProps {
   projects: Project[];
+  showAllByDefault?: boolean;
 }
 
-export default function Projects({ projects }: ProjectsProps) {
-  // Handle scalability for > 3 or > 6 projects
-  const [showAll, setShowAll] = React.useState(false);
-  const INITIAL_COUNT = 6; // Shows up to 6 initially (or 3 if total is <= 6)
+export default function Projects({ projects, showAllByDefault = false }: ProjectsProps) {
+  const INITIAL_COUNT = 3; // Shows 3 projects initially on home page
 
-  const displayedProjects = showAll ? projects : projects.slice(0, INITIAL_COUNT);
-  const hasMore = projects.length > INITIAL_COUNT;
+  const displayedProjects = showAllByDefault ? projects : projects.slice(0, INITIAL_COUNT);
+  const hasMore = !showAllByDefault && projects.length > INITIAL_COUNT;
 
   return (
     <section id="projects" className="py-24 md:py-32 bg-background overflow-hidden">
@@ -32,8 +32,17 @@ export default function Projects({ projects }: ProjectsProps) {
             viewport={{ once: true, amount: "some" }}
             transition={{ duration: 0.65, ease: EASE_OUT_EXPO }}
           >
+            {showAllByDefault && (
+              <Link
+                href="/#projects"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors mb-4"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Back to Home
+              </Link>
+            )}
             <h2 className="text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight text-foreground">
-              Featured{" "}
+              {showAllByDefault ? "All" : "Featured"}{" "}
               <span
                 className="italic font-light text-[#f15153]"
                 style={{ fontFamily: "'Georgia', 'Times New Roman', serif" }}
@@ -150,19 +159,16 @@ export default function Projects({ projects }: ProjectsProps) {
           </AnimatePresence>
         </div>
 
-        {/* Load More / Show Less Button (Appears if total projects > INITIAL_COUNT) */}
+        {/* Show More Button -> Navigates to /projects */}
         {hasMore && (
           <div className="mt-14 flex justify-center">
-            <motion.button
-              whileHover={{ scale: 1.04 }}
-              whileTap={{ scale: 0.96 }}
-              transition={{ type: "spring", stiffness: 400, damping: 20 }}
-              onClick={() => setShowAll(!showAll)}
+            <Link
+              href="/projects"
               className="btn-accent inline-flex items-center gap-2 cursor-pointer"
             >
-              <span>{showAll ? "Show Less Projects" : `View All Projects (${projects.length})`}</span>
-              {showAll ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-            </motion.button>
+              <span>Show More ({projects.length})</span>
+              <ArrowRight className="h-4 w-4" />
+            </Link>
           </div>
         )}
 

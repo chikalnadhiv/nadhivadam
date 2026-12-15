@@ -3,36 +3,7 @@
 import * as React from "react";
 import { motion, type Variants } from "framer-motion";
 import type { Skill } from "@/lib/types";
-import {
-  Cpu,
-  Boxes,
-  Code2,
-  Layers,
-  Sparkles,
-  Terminal,
-  CloudLightning,
-  Database,
-  Workflow,
-  GitBranch,
-  type LucideIcon,
-} from "lucide-react";
-
-const IconMap: Record<string, LucideIcon> = {
-  Cpu,
-  Boxes,
-  Code2,
-  Layers,
-  Sparkles,
-  Terminal,
-  CloudLightning,
-  Database,
-  Workflow,
-  GitBranch,
-};
-
-function getIconComponent(iconName: string): LucideIcon {
-  return IconMap[iconName] || Code2;
-}
+import { TechIcon } from "@/components/ui/TechIcon";
 
 const EASE_OUT_EXPO = [0.22, 1, 0.36, 1] as const;
 
@@ -40,23 +11,23 @@ const createListVariants = (): Variants => ({
   hidden: {},
   visible: {
     transition: {
-      staggerChildren: 0.06,
-      delayChildren: 0.08,
+      staggerChildren: 0.045,
+      delayChildren: 0.05,
     },
   },
 });
 
-const createItemVariants = (fromRight: boolean): Variants => ({
-  hidden: { opacity: 0, x: fromRight ? 36 : -36 },
+const itemVariants: Variants = {
+  hidden: { opacity: 0, y: 14 },
   visible: {
     opacity: 1,
-    x: 0,
+    y: 0,
     transition: {
-      duration: 0.55,
+      duration: 0.45,
       ease: EASE_OUT_EXPO,
     },
   },
-});
+};
 
 interface TechStackProps {
   skills: Skill[];
@@ -148,10 +119,10 @@ export default function TechStack({ skills }: TechStackProps) {
                 <div className="grid gap-6 lg:grid-cols-12 lg:items-center">
                   {/* Category Header */}
                   <motion.div
-                    initial={{ opacity: 0, x: headerFromLeft ? -44 : 44 }}
-                    whileInView={{ opacity: 1, x: 0 }}
-                    viewport={{ once: true, amount: 0.25 }}
-                    transition={{ duration: 0.6, ease: EASE_OUT_EXPO }}
+                    initial={{ opacity: 0, y: 16 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: "some" }}
+                    transition={{ duration: 0.5, ease: EASE_OUT_EXPO }}
                     className="lg:col-span-4 space-y-1.5"
                   >
                     <div className="flex items-center gap-2.5">
@@ -176,29 +147,26 @@ export default function TechStack({ skills }: TechStackProps) {
                     variants={createListVariants()}
                     initial="hidden"
                     whileInView="visible"
-                    viewport={{ once: true, amount: 0.2 }}
+                    viewport={{ once: true, amount: "some" }}
                     className="lg:col-span-8 flex flex-wrap gap-3"
                   >
-                    {cat.items.map((item) => {
-                      const Icon = getIconComponent(item.icon);
-                      return (
+                    {cat.items.map((item) => (
                         <motion.div
                           key={item.id}
-                          variants={createItemVariants(itemsFromRight)}
+                          variants={itemVariants}
                           whileHover={{ y: -3, scale: 1.03 }}
                           whileTap={{ scale: 0.96 }}
                           transition={{ type: "spring", stiffness: 380, damping: 24 }}
-                          className="group inline-flex items-center gap-2.5 pl-2.5 pr-4.5 py-2 rounded-full bg-[#0A0A0A] text-white dark:bg-white dark:text-[#000000] shadow-xs hover:shadow-md transition-all cursor-default"
+                          className="group inline-flex items-center gap-2.5 pl-2.5 pr-4.5 py-2 rounded-full bg-[#0A0A0A] text-white dark:bg-white dark:text-[#000000] shadow-xs hover:shadow-md transition-shadow cursor-default"
                         >
                           <div className="rounded-full bg-white/12 dark:bg-black/8 p-1.5 text-white/90 dark:text-[#000000]/85 group-hover:text-[#f15153] group-hover:bg-[#f15153]/15 transition-all duration-200 group-hover:rotate-6 group-hover:scale-105">
-                            <Icon className="h-4 w-4" />
+                            <TechIcon icon={item.icon} name={item.name} className="h-4 w-4" />
                           </div>
                           <span className="text-sm font-semibold group-hover:text-[#f15153] transition-colors whitespace-nowrap">
                             {item.name}
                           </span>
                         </motion.div>
-                      );
-                    })}
+                    ))}
                   </motion.div>
                 </div>
               </div>

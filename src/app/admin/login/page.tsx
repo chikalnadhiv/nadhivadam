@@ -87,7 +87,7 @@ export default function AdminLoginPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!username || !password) {
-      toast.error("Please enter both username and password.");
+      toast.warning("Please enter both username and password.");
       return;
     }
 

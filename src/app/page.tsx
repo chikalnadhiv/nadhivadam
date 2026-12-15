@@ -3,7 +3,6 @@ import Navbar from "@/components/Navbar";
 import Hero from "@/components/Hero";
 import About from "@/components/About";
 import Footer from "@/components/Footer";
-import { ScrollProgress } from "@/components/ui/ScrollProgress";
 import { getProfileServer as getProfile, getProjectsServer as getProjects, getSkillsServer as getSkills } from "@/lib/data";
 
 const TechStack = dynamic(() => import("@/components/TechStack"));
@@ -67,9 +66,6 @@ export default async function Home() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-
-      {/* Scroll Progress Bar */}
-      <ScrollProgress />
 
       {/* Navigation header */}
       <Navbar />

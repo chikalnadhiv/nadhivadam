@@ -9,9 +9,16 @@ interface DialogProps {
   onClose: () => void;
   title: string;
   children: React.ReactNode;
+  maxWidth?: string;
 }
 
-export function Dialog({ isOpen, onClose, title, children }: DialogProps) {
+export function Dialog({
+  isOpen,
+  onClose,
+  title,
+  children,
+  maxWidth = "max-w-lg",
+}: DialogProps) {
   // Lock body scroll when dialog is open
   React.useEffect(() => {
     if (isOpen) {
@@ -58,7 +65,7 @@ export function Dialog({ isOpen, onClose, title, children }: DialogProps) {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 10 }}
             transition={{ duration: 0.2, ease: "easeOut" }}
-            className="relative z-10 w-full max-w-lg rounded-2xl border-0 bg-zinc-100 dark:bg-zinc-900 p-5 sm:p-6 shadow-2xl overflow-hidden max-h-[calc(100svh-2rem)] sm:max-h-[calc(100svh-3rem)] flex flex-col"
+            className={`relative z-10 w-full ${maxWidth} rounded-2xl border-0 bg-zinc-100 dark:bg-zinc-900 p-5 sm:p-6 shadow-2xl overflow-hidden max-h-[calc(100svh-2rem)] sm:max-h-[calc(100svh-3rem)] flex flex-col`}
           >
             {/* Header */}
             <div className="flex items-center justify-between pb-3 border-0 relative z-10 shrink-0">

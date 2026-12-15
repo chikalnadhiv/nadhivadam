@@ -17,6 +17,7 @@ model Project {
   image       String
   tech        String[]
   link        String
+  order       Int      @default(0)
   created_at  DateTime @default(now())
 
   @@map("projects")

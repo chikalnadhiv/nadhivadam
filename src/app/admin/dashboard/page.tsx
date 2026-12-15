@@ -3,8 +3,8 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
-import { 
-  getProjects, deleteProject, Project,
+import {
+  getProjects, deleteProject, reorderProjects, Project,
   getSkills, deleteSkill, Skill,
   getMessages, markMessageRead, deleteMessage, Message,
   getProfile, updateProfile, Profile,
@@ -17,15 +17,16 @@ import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { TechIcon } from "@/components/ui/TechIcon";
 import { ProjectForm } from "@/components/ProjectForm";
 import { SkillForm } from "@/components/SkillForm";
-import { 
-  FolderGit2, 
-  Plus, 
-  ExternalLink, 
-  Edit2, 
-  Trash2, 
-  LogOut, 
+import {
+  FolderGit2,
+  Plus,
+  ExternalLink,
+  Edit2,
+  Trash2,
+  LogOut,
   AlertTriangle,
   Loader2,
   Calendar,
@@ -39,6 +40,7 @@ import {
   Code2,
   ImagePlus,
   RotateCcw,
+  GripVertical,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -80,9 +82,11 @@ export default function AdminDashboardPage() {
   const [showConfirmPassword, setShowConfirmPassword] = React.useState(false);
   const [updatingSecurity, setUpdatingSecurity] = React.useState(false);
 
-  // --- UI Filter States ---
+  // --- UI Filter & Drag States ---
   const [projectSearch, setProjectSearch] = React.useState("");
   const [inboxFilter, setInboxFilter] = React.useState<"all" | "unread">("all");
+  const [draggedProjectId, setDraggedProjectId] = React.useState<string | null>(null);
+  const [dragOverProjectId, setDragOverProjectId] = React.useState<string | null>(null);
 
   // --- Loading States ---
   const [loadingData, setLoadingData] = React.useState(true);
@@ -200,7 +204,7 @@ export default function AdminDashboardPage() {
       if (firstError) {
         toast.error(
           "Sebagian data dashboard gagal dimuat: " +
-            (firstError.reason?.message || firstError.reason)
+          (firstError.reason?.message || firstError.reason)
         );
       }
     } finally {
@@ -255,6 +259,39 @@ export default function AdminDashboardPage() {
       setProjects(updated);
     } else {
       setProjects([savedProject, ...projects]);
+    }
+  };
+
+  const handleProjectDrop = async (targetId: string) => {
+    if (!draggedProjectId || draggedProjectId === targetId || projectSearch.trim()) {
+      setDraggedProjectId(null);
+      setDragOverProjectId(null);
+      return;
+    }
+
+    const fromIndex = projects.findIndex((p) => p.id === draggedProjectId);
+    const toIndex = projects.findIndex((p) => p.id === targetId);
+    if (fromIndex === -1 || toIndex === -1) {
+      setDraggedProjectId(null);
+      setDragOverProjectId(null);
+      return;
+    }
+
+    const previous = projects;
+    const reordered = [...projects];
+    const [moved] = reordered.splice(fromIndex, 1);
+    reordered.splice(toIndex, 0, moved);
+
+    setProjects(reordered);
+    setDraggedProjectId(null);
+    setDragOverProjectId(null);
+
+    try {
+      await reorderProjects(reordered.map((p) => p.id));
+      toast.success("Project order updated.");
+    } catch (err: any) {
+      setProjects(previous);
+      toast.error(err.message || "Failed to save project order.");
     }
   };
 
@@ -382,7 +419,7 @@ export default function AdminDashboardPage() {
   const handleSaveQuote = (e: React.FormEvent) => {
     e.preventDefault();
     if (!quoteText.trim() || !quoteAuthor.trim()) {
-      toast.error("Quote text and author name are required.");
+      toast.warning("Quote text and author name are required.");
       return;
     }
 
@@ -391,12 +428,12 @@ export default function AdminDashboardPage() {
       updatedQuotes = quotes.map((q) =>
         q.id === editingQuote.id
           ? {
-              ...q,
-              text: quoteText.trim(),
-              author: quoteAuthor.trim(),
-              role: quoteRole.trim(),
-              avatar: quoteAvatar.trim() || "NA",
-            }
+            ...q,
+            text: quoteText.trim(),
+            author: quoteAuthor.trim(),
+            role: quoteRole.trim(),
+            avatar: quoteAvatar.trim() || "NA",
+          }
           : q
       );
     } else {
@@ -431,7 +468,7 @@ export default function AdminDashboardPage() {
   const handleSecuritySave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!adminUsername.trim()) {
-      toast.error("Username cannot be empty.");
+      toast.warning("Username cannot be empty.");
       return;
     }
     if (newPassword && newPassword !== confirmPassword) {
@@ -580,19 +617,17 @@ export default function AdminDashboardPage() {
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id as DashboardTab)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition-colors cursor-pointer shrink-0 border-0 ${
-                    isSelected
-                      ? "bg-zinc-200/80 dark:bg-zinc-800 text-foreground font-semibold"
-                      : "bg-transparent text-muted-foreground hover:text-foreground hover:bg-secondary/40 dark:hover:bg-zinc-900 font-medium"
-                  }`}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition-colors cursor-pointer shrink-0 border-0 ${isSelected
+                    ? "bg-zinc-200/80 dark:bg-zinc-800 text-foreground font-semibold"
+                    : "bg-transparent text-muted-foreground hover:text-foreground hover:bg-secondary/40 dark:hover:bg-zinc-900 font-medium"
+                    }`}
                 >
                   <span>{tab.label}</span>
                   {tab.count !== undefined && (
-                    <span className={`text-[10px] tabular-nums px-1.5 py-0.2 rounded-md ${
-                      tab.highlight
-                        ? "bg-[#f15153] text-white font-semibold"
-                        : "text-muted-foreground"
-                    }`}>
+                    <span className={`text-[10px] tabular-nums px-1.5 py-0.2 rounded-md ${tab.highlight
+                      ? "bg-[#f15153] text-white font-semibold"
+                      : "text-muted-foreground"
+                      }`}>
                       {tab.count}
                     </span>
                   )}
@@ -616,16 +651,23 @@ export default function AdminDashboardPage() {
             </div>
           ) : (
             <div className="space-y-6">
-              
+
               {/* ========================================== */}
               {/* TAB 1: PROJECTS */}
               {/* ========================================== */}
               {activeTab === "projects" && (
                 <div className="space-y-5">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <h1 className="text-lg font-semibold tracking-tight text-foreground">
-                      Projects
-                    </h1>
+                    <div className="flex items-baseline gap-2.5">
+                      <h1 className="text-lg font-semibold tracking-tight text-foreground">
+                        Projects
+                      </h1>
+                      {projects.length > 1 && !projectSearch && (
+                        <span className="text-[11px] text-muted-foreground">
+                          Drag cards to reorder
+                        </span>
+                      )}
+                    </div>
                     <div className="flex items-center gap-2">
                       {projects.length > 0 && (
                         <div className="relative flex-1 sm:w-56">
@@ -664,10 +706,35 @@ export default function AdminDashboardPage() {
                     </Card>
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                      {filteredProjects.map((project) => (
+                      {filteredProjects.map((project) => {
+                        const canDrag = !projectSearch.trim();
+                        const isDragging = draggedProjectId === project.id;
+                        const isDragOver = dragOverProjectId === project.id && draggedProjectId !== project.id;
+                        return (
                         <Card
                           key={project.id}
-                          className="group overflow-hidden rounded-xl flex flex-col justify-between hover:shadow-md"
+                          draggable={canDrag}
+                          onDragStart={() => canDrag && setDraggedProjectId(project.id)}
+                          onDragOver={(e) => {
+                            if (!canDrag) return;
+                            e.preventDefault();
+                            if (dragOverProjectId !== project.id) {
+                              setDragOverProjectId(project.id);
+                            }
+                          }}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            handleProjectDrop(project.id);
+                          }}
+                          onDragEnd={() => {
+                            setDraggedProjectId(null);
+                            setDragOverProjectId(null);
+                          }}
+                          className={`group overflow-hidden rounded-xl flex flex-col justify-between transition-all ${
+                            canDrag ? "cursor-grab active:cursor-grabbing" : ""
+                          } ${isDragging ? "opacity-45 scale-[0.98]" : "hover:shadow-md"} ${
+                            isDragOver ? "ring-2 ring-foreground/40" : ""
+                          }`}
                         >
                           <div>
                             <div className="relative aspect-video w-full overflow-hidden bg-zinc-200 dark:bg-zinc-950">
@@ -710,9 +777,14 @@ export default function AdminDashboardPage() {
                           </div>
 
                           <CardFooter className="px-4 py-2.5 bg-zinc-200/40 dark:bg-zinc-800/40">
-                            <span className="text-[11px] text-muted-foreground truncate max-w-[140px]">
-                              {project.link ? project.link.replace(/^https?:\/\//, "") : "No URL"}
-                            </span>
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              {canDrag && (
+                                <GripVertical className="h-3.5 w-3.5 text-muted-foreground/60 shrink-0" />
+                              )}
+                              <span className="text-[11px] text-muted-foreground truncate max-w-[130px]">
+                                {project.link ? project.link.replace(/^https?:\/\//, "") : "No URL"}
+                              </span>
+                            </div>
 
                             <div className="flex items-center gap-1">
                               {project.link && (
@@ -750,7 +822,8 @@ export default function AdminDashboardPage() {
                             </div>
                           </CardFooter>
                         </Card>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </div>
@@ -780,36 +853,33 @@ export default function AdminDashboardPage() {
                     </Card>
                   ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-                      {skills.map((skill) => {
-                        const SkillIcon = (Icons as unknown as Record<string, React.ComponentType<{ className?: string }>>)[skill.icon] || Code2;
-                        return (
-                          <Card
-                            key={skill.id}
-                            className="group rounded-xl p-3.5 flex items-center justify-between gap-3"
-                          >
-                            <div className="flex items-center gap-3 min-w-0">
-                              <div className="w-8 h-8 rounded-lg bg-zinc-200/80 dark:bg-zinc-800 flex items-center justify-center text-foreground/80 shrink-0">
-                                <SkillIcon className="h-4 w-4" />
-                              </div>
-                              <div className="min-w-0">
-                                <div className="text-xs font-semibold text-foreground truncate">{skill.name}</div>
-                                <span className="text-[11px] text-muted-foreground capitalize">
-                                  {skill.category}
-                                </span>
-                              </div>
+                      {skills.map((skill) => (
+                        <Card
+                          key={skill.id}
+                          className="group rounded-xl p-3.5 flex items-center justify-between gap-3"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-8 h-8 rounded-lg bg-zinc-200/80 dark:bg-zinc-800 flex items-center justify-center text-foreground/80 shrink-0">
+                              <TechIcon icon={skill.icon} name={skill.name} className="h-4 w-4" />
                             </div>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => handleSkillDelete(skill.id, skill.name)}
-                              className="h-7 w-7 rounded-md opacity-60 group-hover:opacity-100 hover:bg-rose-500/15 hover:text-rose-500 shrink-0"
-                              title="Remove Skill"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
-                          </Card>
-                        );
-                      })}
+                            <div className="min-w-0">
+                              <div className="text-xs font-semibold text-foreground truncate">{skill.name}</div>
+                              <span className="text-[11px] text-muted-foreground capitalize">
+                                {skill.category}
+                              </span>
+                            </div>
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleSkillDelete(skill.id, skill.name)}
+                            className="h-7 w-7 rounded-md opacity-60 group-hover:opacity-100 hover:bg-rose-500/15 hover:text-rose-500 shrink-0"
+                            title="Remove Skill"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </Card>
+                      ))}
                     </div>
                   )}
                 </div>
@@ -829,11 +899,10 @@ export default function AdminDashboardPage() {
                         <button
                           key={filter}
                           onClick={() => setInboxFilter(filter)}
-                          className={`px-3 py-1 rounded-md text-xs font-medium capitalize transition cursor-pointer border-0 ${
-                            inboxFilter === filter
-                              ? "bg-foreground text-background shadow-xs"
-                              : "text-muted-foreground hover:text-foreground"
-                          }`}
+                          className={`px-3 py-1 rounded-md text-xs font-medium capitalize transition cursor-pointer border-0 ${inboxFilter === filter
+                            ? "bg-foreground text-background shadow-xs"
+                            : "text-muted-foreground hover:text-foreground"
+                            }`}
                         >
                           {filter === "all" ? `All (${messages.length})` : `Unread (${tabCounts.unreadMessages})`}
                         </button>
@@ -854,16 +923,14 @@ export default function AdminDashboardPage() {
                         <Card
                           key={msg.id}
                           onClick={() => handleMessageClick(msg)}
-                          className={`rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 cursor-pointer hover:bg-zinc-200/70 dark:hover:bg-zinc-800/80 ${
-                            !msg.is_read ? "bg-zinc-200/80 dark:bg-zinc-800/90" : ""
-                          }`}
+                          className={`rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 cursor-pointer hover:bg-zinc-200/70 dark:hover:bg-zinc-800/80 ${!msg.is_read ? "bg-zinc-200/80 dark:bg-zinc-800/90" : ""
+                            }`}
                         >
                           <div className="flex items-center gap-3 min-w-0">
-                            <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold shrink-0 ${
-                              !msg.is_read
-                                ? "bg-foreground text-background"
-                                : "bg-zinc-200 dark:bg-zinc-800 text-muted-foreground"
-                            }`}>
+                            <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold shrink-0 ${!msg.is_read
+                              ? "bg-foreground text-background"
+                              : "bg-zinc-200 dark:bg-zinc-800 text-muted-foreground"
+                              }`}>
                               {msg.name.charAt(0).toUpperCase()}
                             </div>
                             <div className="min-w-0">
@@ -1405,9 +1472,11 @@ export default function AdminDashboardPage() {
           setEditingProject(undefined);
         }}
         title={editingProject ? "Edit Project Details" : "Add New Project"}
+        maxWidth="max-w-3xl"
       >
         <ProjectForm
           project={editingProject}
+          availableSkills={skills}
           onSuccess={handleProjectSuccess}
           onCancel={() => {
             setIsProjectFormOpen(false);

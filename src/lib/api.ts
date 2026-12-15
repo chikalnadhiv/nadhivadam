@@ -57,6 +57,15 @@ export async function deleteProject(id: string): Promise<void> {
   await handleJsonResponse<{ success: boolean }>(res, 'Failed to delete project');
 }
 
+export async function reorderProjects(orderedIds: string[]): Promise<void> {
+  const res = await fetch('/api/projects/reorder', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ orderedIds }),
+  });
+  await handleJsonResponse<{ success: boolean }>(res, 'Failed to reorder projects');
+}
+
 // ==========================================
 // 2. Skills API Client
 // ==========================================

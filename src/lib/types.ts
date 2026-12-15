@@ -9,6 +9,7 @@ export interface Project {
   image: string;
   tech: string[];
   link: string;
+  order?: number;
   created_at?: string;
 }
 

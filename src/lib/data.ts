@@ -22,6 +22,7 @@ function serializeProject(p: {
   image: string;
   tech: string[];
   link: string;
+  order: number;
   created_at: Date;
 }): Project {
   return {
@@ -31,6 +32,7 @@ function serializeProject(p: {
     image: p.image,
     tech: p.tech,
     link: p.link,
+    order: p.order,
     created_at: p.created_at.toISOString(),
   };
 }
@@ -133,7 +135,7 @@ export async function getProjectsServer(): Promise<Project[]> {
   try {
     const prisma = getPrisma();
     const rows = await prisma.project.findMany({
-      orderBy: { created_at: 'desc' },
+      orderBy: [{ order: 'asc' }, { created_at: 'desc' }],
     });
     return rows.map(serializeProject);
   } catch (err) {
@@ -173,6 +175,18 @@ export async function updateProjectServer(
 export async function deleteProjectServer(id: string): Promise<void> {
   const prisma = getPrisma();
   await prisma.project.delete({ where: { id } });
+}
+
+export async function reorderProjectsServer(orderedIds: string[]): Promise<void> {
+  const prisma = getPrisma();
+  await prisma.$transaction(
+    orderedIds.map((id, index) =>
+      prisma.project.update({
+        where: { id },
+        data: { order: index },
+      })
+    )
+  );
 }
 
 // ==========================================
