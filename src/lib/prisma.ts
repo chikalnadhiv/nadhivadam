@@ -34,6 +34,12 @@ function createPrismaClient(): PrismaClient {
 }
 
 export function getPrisma(): PrismaClient {
+  // Never cache PrismaNeon (WebSocket Pool) across requests in production/Cloudflare Workers,
+  // because reusing I/O objects across Worker requests throws Error 1101.
+  if (process.env.NODE_ENV === 'production') {
+    return createPrismaClient();
+  }
+
   if (!globalForPrisma.prisma) {
     globalForPrisma.prisma = createPrismaClient();
   }

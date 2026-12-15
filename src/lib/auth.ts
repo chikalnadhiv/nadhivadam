@@ -36,6 +36,11 @@ function createAuthInstance() {
 }
 
 export function getAuth() {
+  // Avoid caching Better Auth (and its PrismaNeon instance) across requests in production/Workers.
+  if (process.env.NODE_ENV === 'production') {
+    return createAuthInstance();
+  }
+
   if (!globalForAuth.authInstance) {
     globalForAuth.authInstance = createAuthInstance();
   }
