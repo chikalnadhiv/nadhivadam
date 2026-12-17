@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import ProjectsGallery from "@/components/ProjectsGallery";
+import AnimationShowcase from "@/components/AnimationShowcase";
 
 export const metadata: Metadata = {
   title: "Animation - Nadhiv Adam",
-  description: "Animation & motion showcase by Nadhiv Adam — Coming Soon.",
+  description: "Interactive motion studies and Web Audio micro-sounds by Nadhiv Adam.",
 };
 
 export default function AnimationPage() {
-  return <ProjectsGallery projects={[]} activeRoute="animation" />;
+  return <AnimationShowcase />;
 }

@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import ProjectsGallery from "@/components/ProjectsGallery";
+import DesignShowcase from "@/components/DesignShowcase";
 
 export const metadata: Metadata = {
   title: "Design - Nadhiv Adam",
-  description: "Design showcase by Nadhiv Adam — Coming Soon.",
+  description: "Interactive UI specimens, sidebars, mobile navbars, heroes, and footers by Nadhiv Adam.",
 };
 
 export default function DesignPage() {
-  return <ProjectsGallery projects={[]} activeRoute="design" />;
+  return <DesignShowcase />;
 }

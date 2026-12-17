@@ -2,10 +2,11 @@
 
 import * as React from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowUpRight, ArrowLeft, ArrowRight, FolderGit2 } from "lucide-react";
+import { ArrowUpRight, ArrowLeft, ArrowRight, FolderGit2, Volume2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import type { Project } from "@/lib/types";
+import { soundEngine } from "@/lib/sound-engine";
 
 const EASE_OUT_EXPO = [0.22, 1, 0.36, 1] as const;
 
@@ -16,6 +17,8 @@ interface ProjectsProps {
 
 export default function Projects({ projects, showAllByDefault = false }: ProjectsProps) {
   const INITIAL_COUNT = 3; // Shows 3 projects initially on home page
+  const [activeBar, setActiveBar] = React.useState(3);
+  const [designTab, setDesignTab] = React.useState(0);
 
   const displayedProjects = showAllByDefault ? projects : projects.slice(0, INITIAL_COUNT);
   const hasMore = !showAllByDefault && projects.length > INITIAL_COUNT;
@@ -47,7 +50,7 @@ export default function Projects({ projects, showAllByDefault = false }: Project
                 className="italic font-light text-[#f15153]"
                 style={{ fontFamily: "'Georgia', 'Times New Roman', serif" }}
               >
-                projects.
+                {showAllByDefault ? "projects." : "work."}
               </span>
             </h2>
           </motion.div>
@@ -159,6 +162,226 @@ export default function Projects({ projects, showAllByDefault = false }: Project
           </AnimatePresence>
         </div>
 
+        {/* Featured Design & Animation Explorations */}
+        {!showAllByDefault && (
+          <div className="mt-10">
+            <div className="grid gap-8 sm:grid-cols-2">
+              {/* Design Card (No link — prominent visual preview) */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: "some" }}
+                whileHover={{ y: -8 }}
+                transition={{
+                  duration: 0.6,
+                  ease: EASE_OUT_EXPO,
+                  y: { type: "spring", stiffness: 320, damping: 24 },
+                }}
+                className="group rounded-3xl overflow-hidden bg-[#FAF8F5] dark:bg-[#0B0B0B] shadow-2xs hover:shadow-md transition-shadow duration-300"
+              >
+                <div className="p-6 space-y-5">
+                  <div className="relative flex h-44 items-center justify-center rounded-2xl bg-zinc-200/80 dark:bg-zinc-900 p-4 overflow-hidden">
+                    {/* Prominent High-Contrast Miniature UI Showcase */}
+                    <div className="flex h-full w-full max-w-[300px] overflow-hidden rounded-xl bg-white dark:bg-zinc-800 shadow-md">
+                      <div className="w-20 bg-zinc-100 dark:bg-zinc-900 p-2.5 flex flex-col justify-between">
+                        <div className="space-y-2">
+                          <div className="flex items-center gap-1.5">
+                            <span className="h-2.5 w-2.5 rounded-full bg-[#f15153]" />
+                            <span className="h-1.5 w-8 rounded-full bg-zinc-400 dark:bg-zinc-500" />
+                          </div>
+                          {[0, 1, 2].map((idx) => (
+                            <button
+                              key={idx}
+                              type="button"
+                              onClick={() => setDesignTab(idx)}
+                              aria-label={`Preview layout ${idx + 1}`}
+                              className={`flex w-full cursor-pointer items-center gap-1.5 rounded-md border-0 px-1.5 py-1 transition-colors ${
+                                designTab === idx
+                                  ? "bg-white dark:bg-zinc-800 shadow-xs"
+                                  : "bg-transparent hover:bg-zinc-200/60 dark:hover:bg-zinc-800/50"
+                              }`}
+                            >
+                              <span
+                                className={`h-1.5 w-1.5 rounded-full ${
+                                  designTab === idx
+                                    ? "bg-[#f15153]"
+                                    : "bg-zinc-400 dark:bg-zinc-600"
+                                }`}
+                              />
+                              <span
+                                className={`h-1.5 flex-1 rounded-full ${
+                                  designTab === idx
+                                    ? "bg-zinc-800 dark:bg-zinc-200"
+                                    : "bg-zinc-300 dark:bg-zinc-600"
+                                }`}
+                              />
+                            </button>
+                          ))}
+                        </div>
+                        <div className="h-2 w-10 rounded-full bg-zinc-300 dark:bg-zinc-700" />
+                      </div>
+
+                      <div className="flex-1 p-3.5 flex flex-col justify-between">
+                        <div className="flex items-center justify-between">
+                          <span className="h-2 w-16 rounded-full bg-zinc-800 dark:bg-zinc-200" />
+                          <span className="h-3.5 w-9 rounded-full bg-[#f15153]" />
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <div className="h-12 rounded-lg bg-zinc-100 dark:bg-zinc-700/80 p-2 flex flex-col justify-between">
+                            <span className="h-1.5 w-6 rounded-full bg-[#f15153]/80" />
+                            <span className="h-2 w-10 rounded-full bg-zinc-400 dark:bg-zinc-400" />
+                          </div>
+                          <div className="h-12 rounded-lg bg-zinc-100 dark:bg-zinc-700/80 p-2 flex flex-col justify-between">
+                            <span className="h-1.5 w-5 rounded-full bg-zinc-400 dark:bg-zinc-500" />
+                            <span className="h-2 w-8 rounded-full bg-zinc-300 dark:bg-zinc-500" />
+                          </div>
+                        </div>
+                        <div className="h-2 w-3/4 rounded-full bg-zinc-200 dark:bg-zinc-700" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    <div>
+                      <h3 className="text-xl font-bold tracking-tight text-foreground">
+                        Design
+                      </h3>
+                      <p className="mt-2 text-sm text-foreground/75 dark:text-foreground/80 leading-relaxed">
+                        Interactive interface patterns — sidebars, mobile navbars, editorial heroes, footers, and command surfaces.
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {["10 Designs", "Light & Dark", "Interactive"].map((tag) => (
+                        <span
+                          key={tag}
+                          className="rounded-lg bg-white/80 dark:bg-card/80 px-2.5 py-1 text-xs font-medium text-foreground/70 dark:text-foreground/80"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+
+              {/* Animation Card (No link — interactive dial & harmonic bars right on landing page) */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: "some" }}
+                whileHover={{ y: -8 }}
+                transition={{
+                  duration: 0.6,
+                  delay: 0.1,
+                  ease: EASE_OUT_EXPO,
+                  y: { type: "spring", stiffness: 320, damping: 24 },
+                }}
+                className="group rounded-3xl overflow-hidden bg-[#FAF8F5] dark:bg-[#0B0B0B] shadow-2xs hover:shadow-md transition-shadow duration-300"
+              >
+                <div className="p-6 space-y-5">
+                  <div className="relative flex h-44 items-center justify-center rounded-2xl bg-zinc-200/80 dark:bg-zinc-900 p-4 overflow-hidden">
+                    {/* Prominent Clickable Trigger Pill */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = (activeBar + 1) % 6;
+                        setActiveBar(next);
+                        soundEngine.playChime(next);
+                      }}
+                      className="absolute top-3 right-3 inline-flex cursor-pointer items-center gap-1.5 rounded-full border-0 bg-[#f15153] px-3 py-1 text-[11px] font-medium text-white shadow-sm transition-transform hover:scale-105 active:scale-95"
+                    >
+                      <span className="relative flex h-2 w-2">
+                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75" />
+                        <span className="relative inline-flex h-2 w-2 rounded-full bg-white" />
+                      </span>
+                      <Volume2 className="h-3 w-3" />
+                      <span>Click · {["C5", "D5", "E5", "G5", "A5", "C6"][activeBar]}</span>
+                    </button>
+
+                    <span className="pointer-events-none absolute bottom-2.5 left-4 text-[10px] font-medium tracking-wide text-foreground/60">
+                      Interactive — tap dial or bars
+                    </span>
+
+                    {/* Interactive Dial + Harmonic Bars */}
+                    <div className="flex items-center gap-7">
+                      <motion.button
+                        type="button"
+                        onClick={() => {
+                          const next = (activeBar + 1) % 6;
+                          setActiveBar(next);
+                          soundEngine.playChime(next);
+                        }}
+                        animate={{ rotate: -90 + activeBar * 36 }}
+                        transition={{ type: "spring", stiffness: 460, damping: 24 }}
+                        whileHover={{ scale: 1.08 }}
+                        whileTap={{ scale: 0.92 }}
+                        aria-label="Rotate interactive dial"
+                        className="flex h-16 w-16 cursor-pointer items-center justify-center rounded-full border-0 bg-white dark:bg-zinc-800 shadow-md ring-2 ring-black/5 dark:ring-white/10 hover:ring-[#f15153]/60 transition-shadow"
+                      >
+                        <div className="flex h-10 w-10 items-start justify-center rounded-full bg-zinc-100 dark:bg-zinc-900 pt-1.5">
+                          <span className="h-2.5 w-1 rounded-full bg-[#f15153]" />
+                        </div>
+                      </motion.button>
+
+                      <div className="flex h-14 items-end gap-2">
+                        {[20, 34, 26, 46, 30, 22].map((h, i) => {
+                          const isSelected = activeBar === i;
+                          return (
+                            <motion.button
+                              key={i}
+                              type="button"
+                              onClick={() => {
+                                setActiveBar(i);
+                                soundEngine.playChime(i);
+                              }}
+                              animate={{
+                                height: isSelected ? h + 8 : h,
+                                scale: isSelected ? 1.1 : 1,
+                              }}
+                              whileHover={{ y: -3 }}
+                              whileTap={{ scale: 0.9 }}
+                              transition={{ type: "spring", stiffness: 480, damping: 22 }}
+                              aria-label={`Play harmonic note ${i + 1}`}
+                              className={`w-3 cursor-pointer rounded-full border-0 p-0 transition-colors ${
+                                isSelected
+                                  ? "bg-[#f15153] shadow-sm"
+                                  : "bg-zinc-400/75 dark:bg-zinc-600 hover:bg-zinc-500 dark:hover:bg-zinc-400"
+                              }`}
+                            />
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    <div>
+                      <h3 className="text-xl font-bold tracking-tight text-foreground">
+                        Animation
+                      </h3>
+                      <p className="mt-2 text-sm text-foreground/75 dark:text-foreground/80 leading-relaxed">
+                        Motion studies paired with real-time Web Audio micro-sounds, spring physics, and rhythm sequencers.
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {["10 Studies", "Web Audio", "Framer Motion"].map((tag) => (
+                        <span
+                          key={tag}
+                          className="rounded-lg bg-white/80 dark:bg-card/80 px-2.5 py-1 text-xs font-medium text-foreground/70 dark:text-foreground/80"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+            </div>
+          </div>
+        )}
+
         {/* Show More Button -> Navigates to /projects */}
         {hasMore && (
           <div className="mt-14 flex justify-center">
@@ -166,7 +389,7 @@ export default function Projects({ projects, showAllByDefault = false }: Project
               href="/projects"
               className="btn-accent inline-flex items-center gap-2 cursor-pointer"
             >
-              <span>Show More ({projects.length})</span>
+              <span>Show More</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>

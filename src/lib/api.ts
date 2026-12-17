@@ -156,14 +156,68 @@ export async function updateProfile(
 // 5. Cloudflare R2 Image Upload Client
 // ==========================================
 
+async function convertImageToWebP(file: File, quality = 0.88): Promise<File> {
+  // Keep already-webp, SVG, or animated GIF intact
+  if (
+    typeof document === 'undefined' ||
+    file.type === 'image/webp' ||
+    file.type === 'image/svg+xml' ||
+    file.type === 'image/gif'
+  ) {
+    return file;
+  }
+
+  return new Promise((resolve) => {
+    const img = new window.Image();
+    const objectUrl = URL.createObjectURL(file);
+
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth || img.width;
+      canvas.height = img.naturalHeight || img.height;
+
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        resolve(file);
+        return;
+      }
+
+      ctx.drawImage(img, 0, 0);
+      canvas.toBlob(
+        (blob) => {
+          if (!blob) {
+            resolve(file);
+            return;
+          }
+          const baseName = file.name.replace(/\.[^.]+$/, '') || 'image';
+          resolve(new File([blob], `${baseName}.webp`, { type: 'image/webp' }));
+        },
+        'image/webp',
+        quality
+      );
+    };
+
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(file);
+    };
+
+    img.src = objectUrl;
+  });
+}
+
 export async function uploadProjectImage(
   file: File,
   onProgress?: (progress: number) => void
 ): Promise<string> {
-  onProgress?.(20);
+  onProgress?.(15);
+
+  const webpFile = await convertImageToWebP(file);
+  onProgress?.(30);
 
   const formData = new FormData();
-  formData.append('file', file);
+  formData.append('file', webpFile);
 
   const interval = setInterval(() => {
     onProgress?.(Math.floor(Math.random() * 40) + 35);

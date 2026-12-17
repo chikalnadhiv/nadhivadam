@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { motion, useScroll, useTransform, type Variants } from "framer-motion";
+import { ChevronDown } from "lucide-react";
 import Image from "next/image";
 import { TypewriterLines } from "@/components/ui/TypewriterText";
 import type { Profile } from "@/lib/types";
@@ -39,18 +40,6 @@ const lineMaskVariants: Variants = {
   },
 };
 
-const itemVariants: Variants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: {
-      duration: 0.65,
-      ease: EASE_OUT_EXPO,
-    },
-  },
-};
-
 const imageRevealVariants: Variants = {
   hidden: { opacity: 0, scale: 0.94, clipPath: "inset(8% 0% 8% 0%)" },
   visible: {
@@ -64,36 +53,19 @@ const imageRevealVariants: Variants = {
   },
 };
 
-function TaglineScroll({ tagline, className = "" }: { tagline: string; className?: string }) {
+function ScrollIndicator({ className = "" }: { className?: string }) {
   return (
-    <motion.div variants={itemVariants} className={`flex items-end gap-3 sm:gap-4 md:gap-5 shrink-0 ${className}`}>
-      <motion.a
-        href="#about"
-        aria-label="Scroll to About"
-        animate={{ y: [0, 6, 0] }}
-        transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
-        whileHover={{ scale: 1.12 }}
-        whileTap={{ scale: 0.92 }}
-        className="group flex items-center justify-center p-1 shrink-0"
-      >
-        <svg
-          className="w-8 h-8 sm:w-10 sm:h-10 md:w-11 md:h-11 text-[#0A0A0A] dark:text-[#ECECEC] stroke-[2]"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M19.5 13.5L12 21m0 0l-7.5-7.5M12 21V3"
-          />
-        </svg>
-      </motion.a>
-
-      <div className="text-xs font-black tracking-wider uppercase leading-snug max-w-[210px] sm:max-w-[240px] text-[#0A0A0A] dark:text-[#ECECEC]">
-        {tagline}
-      </div>
-    </motion.div>
+    <motion.a
+      href="#about"
+      aria-label="Scroll to About"
+      animate={{ y: [0, 5, 0] }}
+      transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+      whileHover={{ scale: 1.12 }}
+      whileTap={{ scale: 0.92 }}
+      className={`inline-flex items-center justify-center p-1 text-[#0A0A0A]/65 hover:text-[#0A0A0A] dark:text-[#ECECEC]/65 dark:hover:text-[#ECECEC] transition-colors ${className}`}
+    >
+      <ChevronDown className="h-6 w-6 sm:h-7 sm:w-7 stroke-[2]" />
+    </motion.a>
   );
 }
 
@@ -117,9 +89,6 @@ export default function Hero({ profile }: HeroProps) {
   // Process full name into uppercase parts for line-by-line display
   const fullName = (profile.full_name || "NADHIV ADAM").toUpperCase();
   const nameParts = fullName.split(" ");
-  const heroTagline =
-    profile.hero_tagline?.trim() ||
-    "I SUPPORT DESIGNERS AND AGENCIES WITH CREATIVE DEVELOPMENT";
   const heroImage =
     profile.hero_image?.trim() || "/nadhiv-suit-original.webp";
 
@@ -178,8 +147,9 @@ export default function Hero({ profile }: HeroProps) {
             <NameHeading parts={nameParts} className="w-full text-right shrink-0" />
           </div>
 
-          {/* Tagline — stays pinned at the bottom */}
-          <TaglineScroll tagline={heroTagline} className="pt-2" />
+          <div className="flex justify-center pt-2">
+            <ScrollIndicator />
+          </div>
         </div>
 
         {/* === DESKTOP LAYOUT (>= 1024px, including iPad Pro) === */}
@@ -212,10 +182,9 @@ export default function Hero({ profile }: HeroProps) {
           </motion.div>
         </motion.div>
 
-        {/* Desktop Bottom: Tagline on Left + Name on Right */}
-        <div className="hidden lg:flex flex-row items-end justify-between w-full gap-8 pb-1 shrink-0">
-          {/* Bottom Left: Arrow + Tagline */}
-          <TaglineScroll tagline={heroTagline} />
+        {/* Desktop Bottom: Scroll Indicator on Left + Name on Right */}
+        <div className="hidden lg:flex flex-row items-end justify-between w-full pb-1 shrink-0">
+          <ScrollIndicator />
 
           {/* Bottom Right Name */}
           <motion.div style={{ x: nameX }} className="will-change-transform">

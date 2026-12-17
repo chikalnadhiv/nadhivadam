@@ -173,6 +173,13 @@ export default function Navbar() {
     };
   }, []);
 
+  React.useEffect(() => {
+    if (!isOpen) return;
+    const closeOnScroll = () => setIsOpen(false);
+    window.addEventListener("scroll", closeOnScroll, { passive: true });
+    return () => window.removeEventListener("scroll", closeOnScroll);
+  }, [isOpen]);
+
   return (
     <header className="fixed top-0 left-0 right-0 z-50 w-full pointer-events-none">
       {/* Top Backdrop Blur Area Above Navbar Capsule */}

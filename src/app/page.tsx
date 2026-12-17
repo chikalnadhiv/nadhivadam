@@ -28,7 +28,6 @@ export default async function Home() {
       {
         "@type": "WebSite",
         name: "Nadhiv Adam",
-        alternateName: "nadhivadam.my.id",
         url: baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`,
       },
       {
